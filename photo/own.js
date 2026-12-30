@@ -57,7 +57,8 @@ export function own(rgba, w, h, { long = 1000, ring = null } = {}) {
   for (let i = 0; i < n; i++) { const bg = night && dim[i]; let v = bg && C[i] > .3 ? 0 : clamp((T[i] - .12) / .33); if (L[i] < .42) v = Math.max(v, clamp(((up[i] - L[i]) / Math.max(up[i], .25) - .55) / .15)); if (solid[i] && !In[i]) v = Math.max(v, .9); if (dot[i]) v = Math.max(v, .96); full[i] = G ? v * G[i] : v; M[i] = full[i] > .35 ? 1 : 0; if (bg) C[i] = 1 }
   // 太短的碎点不要
   const R = parts(M, W, H), keep = new Set(R.list.filter(c => Math.max(c.x1 - c.x0, c.y1 - c.y0) > S * .016).map(c => c.id)), A = slide(among(R.lab, keep), W, H, 1, true); for (let i = 0; i < n; i++) { full[i] *= A[i]; shade[i] = Math.max(full[i], lit[i] ? G ? G[i] : 1 : 0); if (G) eye[i] *= G[i] }
-  const body = plain(P, W, H, G); return { w: W, h: H, full, shade, few: pick(full, W, H, { dot: eye }), body, pack: pack({ w: W, h: H, full, body, L: C, dot, G }) }
+  let more = 0; for (let i = 0; i < n; i++) if (shade[i] - full[i] > .3) more++
+  const body = plain(P, W, H, G); return { w: W, h: H, full, shade: more > n * .001 ? shade : null, few: pick(full, W, H, { dot: eye }), body, pack: pack({ w: W, h: H, full, body, L: C, dot, G }) }
 }
 // 不那么黑的眼珠（蓝的、棕的）：把细的线先抹掉，剩下一小团一小团。比四周暗很多、周围大半是亮的才算；太长、太大的不算
 function iris(L, W, H, S, put) {

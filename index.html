@@ -12,7 +12,6 @@
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-title" content="画点什么">
-<link rel="preload" href="ui/font/ui.woff2" as="font" type="font/woff2" crossorigin>
 <link rel="stylesheet" href="ui/style.css">
 <link rel="modulepreload" href="ui/how.js"><link rel="modulepreload" href="ui/people.js"><link rel="modulepreload" href="pics/how.js"><link rel="modulepreload" href="ui/app.js">
 <link rel="modulepreload" href="ui/kit.js">
@@ -54,11 +53,15 @@
 <link rel="modulepreload" href="pics/real.js">
 <link rel="modulepreload" href="pics/komon.js">
 <link rel="modulepreload" href="pics/old.js">
-<script>{ const h = new Date().getHours(); if (h >= 22 || h < 5) document.documentElement.classList.add('night') }</script>
+<script>performance.setResourceTimingBufferSize?.(1500); { const h = new Date().getHours(); if (h >= 22 || h < 5) document.documentElement.classList.add('night') }</script>
 </head>
 <body>
 <nav id="tabs" aria-label="去哪里"></nav>
-<main id="view"></main>
+<main id="view"><p id="boot">正在打开。</p></main>
+<style>#boot { padding: 34vh 24px 0; text-align: center; color: #1c368f; font: 18px/1.6 sans-serif; animation: boot .3s .7s both } @keyframes boot { from { opacity: 0 } } #boot button { display: block; margin: 18px auto; padding: 12px 26px; border-radius: 99px; background: #1c368f; color: #fff; border: 0; font: inherit }</style>
+<script>{ // 网慢、断在半路：不要是一整页白。程序没拿到就说一声，网回来自己重开
+  const b = document.getElementById('boot'), ok = () => document.documentElement.classList.contains('ready') || !b.isConnected, say = () => { if (ok() || b.dataset.on) return; b.dataset.on = 1; b.textContent = '没拿到，网断了吗？'; const x = document.createElement('button'); x.textContent = '再试一次'; x.onclick = () => location.reload(); b.append(x) }
+  addEventListener('error', e => { if (e.target.tagName === 'SCRIPT') say() }, true); setTimeout(say, 25000); addEventListener('online', () => ok() || location.reload()) }</script>
 <noscript>这一页要开 JavaScript 才能用。</noscript>
 <script type="module" src="ui/app.js"></script>
 </body>

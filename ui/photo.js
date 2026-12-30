@@ -34,9 +34,10 @@ function home(msg = '') {
   at = 'home'; deep(); const M = store.st.my.map(p => picOf('my/' + p.id)).filter(Boolean), keep = left && el('p', 'note', '刚才那张还没留下。', btn('接着看它', () => { ({ src, got } = left); left = null; result() }, 'alt')); if (keep) keep.lastChild.style.marginLeft = '10px'
   root.replaceChildren(el('h1', '', '照片和截图，变成线'), el('p', 'lead', '你的杯子、你的猫、窗外的树；喜欢的漫画、动画，截一张也行。变好了，就和墙上的图一样，想怎么画都行，还能换画风。'), cups(true), el('div', 'acts', btn(MOUSE ? '选一张照片' : '拍一张，或选一张', pick, 'main')), el('p', 'note tell', msg), keep || '', el('p', 'note', '照片和截图只在这台设备里变，不上传。第一次要先下载大概 11 MB。'))
   if (M.length) root.append(el('section', 'rel', el('h2', '', '变过的'), el('div', 'row wrap', ...M.map(p => tile(p, M.map(x => x.key))))))
-  engine().then(m => m.ready()).catch(e => console.warn(e)); import('../shared/photo.js').catch(() => {})          // 主人还在挑照片的时候，先准备好
+  import('../shared/photo.js').catch(() => {})
 }
 async function pick() {
+  engine().then(m => m.ready()).catch(e => console.warn(e))          // 主人挑照片的那几秒，先准备好；只是进来看一眼的，不下载
   const { pickPhoto, loadBitmap } = await import('../shared/photo.js'), f = await pickPhoto(); if (!f) return
   let c; try { c = await loadBitmap(f, 2400) } catch { return got ? result(NOPIC) : home(NOPIC) } start(c)
 }
@@ -91,7 +92,7 @@ let tracing = 0
 async function trace(J, only, whole = false) { tracing++; try { const m = await engine(), r = await m.linesOf(src, { on: J.put, only, whole }); return { few: r.few, full: r.full, shade: r.shade, shape: r.shape, body: r.body, pack: r.pack, photo: J.near || src } } finally { tracing--; hunt() } }
 // 画里自己的线：彩色的画、漫画页直接取；黑白线稿去掉纸就好。不是画就返回 null。how：已经知道是哪一种（圈了一样的时候）；sure：主人说它就是画
 async function ownLines(only, how = '', sure = false) {
-  const { pic, ring } = cut(only), s = stat(pic), ink = how ? how === 'ink' : s.line, m = await engine(), pull = async o => { const r = await m.ownOf(pic, { ring, ...o }).catch(e => (console.warn(e), {})); return r.kind ? { ...r, shape: await rimOf(r.body, r.full), photo: pic, hunt: { pic, ring } } : null }
+  const { pic, ring } = cut(only), s = stat(pic); if (how === 'ink' && s.dyed > .15) how = ''; const ink = how ? how === 'ink' : s.line, m = await engine(), pull = async o => { const r = await m.ownOf(pic, { ring, ...o }).catch(e => (console.warn(e), {})); return r.kind ? { ...r, shape: await rimOf(r.body, r.full), photo: pic, hunt: { pic, ring } } : null }
   // 白底上的彩色人物也像线稿：有颜色的先看看是不是有描线的画，不是才去掉纸（圆珠笔画的）
   if (how !== 'ink') { const o = await pull({ as: how, inked: ink && s.dyed < .1 }) || (sure && !ink && !s.pale ? await pull({ as: 'art' }) : null); if (o) return o } if (!ink && !sure) return null
   const full = await inkOnly(src, only); if (!full) return null; const r = await m.sketchOf(full).catch(e => (console.warn(e), {})), w = document.createElement('canvas'); w.width = full.width; w.height = full.height; const g = w.getContext('2d'); g.fillStyle = '#fff'; g.fillRect(0, 0, w.width, w.height); g.drawImage(full, 0, 0); return { kind: 'ink', full, few: r.few, body: r.body, shape: await rimOf(r.body, full), photo: null, hunt: { pic: w, ring: null } }
@@ -104,10 +105,16 @@ async function rimOf(body, { width, height }) { if (!body) return null; const { 
 let prey = [], out = null
 async function hunt(one) {
   if (one && !prey.includes(one)) prey.push(one); if (out || tracing) return
-  while (!tracing && (out = prey[0])) { let b = null; try { b = await (await engine()).bodyOf(out.hunt.pic, out.hunt) } catch (e) { if (e.message === 'dropped') continue; console.warn('body', e.message) } const o = out; prey = prey.filter(x => x !== o); if (!b) continue
-    o.body = b; o.shape = await rimOf(b, o.full); if (o.saved) store.morePic(o.saved, { b }).catch(e => console.warn(e)); else if (at === 'look' && cur() === o) o.more?.() } out = null          // 正在圈的时候只记下来，不换页
+  while (!tracing && (out = prey[0])) { let b = null; try { b = await (await engine()).bodyOf(out.hunt.pic, out.hunt) } catch (e) { if (e.message === 'dropped') continue; console.warn('body', e.message) } const o = out; prey = prey.filter(x => x !== o); if (!b || holds(b, o.full) < .5) continue
+    o.body = b = holed(o, b); o.shape = await rimOf(b, o.full); if (o.saved) store.morePic(o.saved, { b }).catch(e => console.warn(e)); else if (at === 'look' && cur() === o) o.more?.() } out = null          // 正在圈的时候只记下来，不换页
 }
+// 找到的外形里面，装了这张画几成的墨
+function holds(b, f) { const W = 160, H = Math.max(1, Math.round(W * f.height / f.width)), read = x => { const c = document.createElement('canvas'); c.width = W; c.height = H; const g = c.getContext('2d', { willReadFrequently: true }); g.drawImage(x, 0, 0, W, H); return g.getImageData(0, 0, W, H).data }, B = read(b), F = read(f); let all = 0, on = 0; for (let i = 3; i < F.length; i += 4) { all += F[i]; if (B[i] > 100) on += F[i] } return on / Math.max(1, all) }
 const leave = L => { const gone = L.filter(o => o && !o.saved); prey = prey.filter(o => !gone.includes(o)); if (gone.includes(out)) engine().then(m => m.drop()).catch(() => {}) }
+
+// 擦掉的那几块（字幕、话泡里的字）：每一档、每一种画风都一起擦；记着，后来才做好的也要擦
+const hole = (c, P) => { const o = document.createElement('canvas'); o.width = c.width; o.height = c.height; const g = o.getContext('2d'); g.drawImage(c, 0, 0); g.globalCompositeOperation = 'destination-out'; g.beginPath(); P.forEach(([x, y], i) => i ? g.lineTo(x * o.width, y * o.height) : g.moveTo(x * o.width, y * o.height)); g.closePath(); g.fill(); return o }, holed = (one, c) => (one.holes || []).reduce(hole, c)
+function erase(one, P) { const was = {}; for (const k of ['few', 'full', 'shade', 'shape', 'body']) if (one[k]) { was[k] = one[k]; one[k] = hole(one[k], P) } was.sty = one.sty; if (one.sty) one.sty = Object.fromEntries(Object.entries(one.sty).map(([k, c]) => [k, c && hole(c, P)])); was.holes = one.holes; one.holes = [...(one.holes || []), P]; one.undo = () => { Object.assign(one, was); one.undo = null; result() } }
 
 // ———— 像这样？ ————
 const small = c => { const o = document.createElement('canvas'), k = 150 / Math.max(c.width, c.height); o.width = Math.max(1, c.width * k); o.height = Math.max(1, c.height * k); const g = o.getContext('2d'); g.imageSmoothingQuality = 'high'; g.drawImage(c, 0, 0, o.width, o.height); g.drawImage(c, 0, 0, o.width, o.height); return o }
@@ -124,24 +131,28 @@ function result(say = '') {
     stale('mine', 'look'); leave([g.ow, g.from?.ow]); if (got !== g) { if (left?.got === g) { left = null; if (at === 'home') home() } return }          // 正在存的时候按了后退：已经存好了，不用再问，也不把他拉回来
     reset(); (await import('./pic.js')).openPic(p.key, { lv: n, way: 'copy' }) }, 'main')
   const alts = got.v === 'tr' ? [one.body || got.whole ? btn(got.whole ? '只要主角' : got.only ? '圈里的都要' : '旁边的也要', wide, 'alt') : '', btn(got.ow && !got.asked ? '换回刚才那张' : '它本来就是一张画，不用描', () => swap('ow'), 'alt')] : [btn(one.kind === 'ink' ? '它是照片，重新描一遍' : '不像？重新描一遍', () => swap('tr'), 'alt')]
-  // 宽的屏幕：左边原来的照片，右边变出来的线，对着看
+  // 窄的屏幕：按住，看原来的照片；宽的屏幕：左边原来的照片，右边变出来的线，对着看
+  const peek = innerWidth >= 900 ? '' : btn('按住，看原来的', null, 'alt'); if (peek) { const on = e => { e.preventDefault?.(); peek.setPointerCapture?.(e.pointerId); src.className = 'photo over'; src.style.opacity = 1; box.append(src) }, off = () => { if (src.parentNode === box) src.remove(); src.className = 'photo' }; peek.onpointerdown = on; peek.onpointerup = peek.onpointercancel = peek.onblur = off; peek.oncontextmenu = e => e.preventDefault(); peek.onkeydown = e => { if ((e.key === ' ' || e.key === 'Enter') && !e.repeat) { e.stopPropagation(); on(e) } }; peek.onkeyup = off }
+  if (!say && !got.only && !got.from && src.height > src.width * 1.75) msg.textContent = '手机截的图？按「只要其中一样」，把画圈出来就好。'
   const side = innerWidth >= 900 ? el('div', 'orig', src) : ''; if (side) { src.className = 'photo'; src.style.opacity = 1 }
-  root.replaceChildren(el('div', side ? 'pv' : '', side, el('div', 'pv-in', el('h1', '', got.more && row ? '换哪一种画风？' : '像这样？'), box, chips, row, el('div', 'acts', use, btn('只要其中一样', circle), btn('换一张', pick, 'q')), msg, el('div', 'alts', ...alts, got.from ? btn('不圈了，要整张', back, 'alt') : '')))); show(); deep()
+  root.replaceChildren(el('div', side ? 'pv' : '', side, el('div', 'pv-in', el('h1', '', got.more && row ? '换哪一种画风？' : '像这样？'), box, chips, row, el('div', 'acts', use, btn('只要其中一样', () => circle()), btn('换一张', pick, 'q')), msg, el('div', 'alts', peek, ...alts, btn('擦掉一块', () => circle(true), 'alt'), one.undo ? btn('刚才擦掉的，放回来', () => one.undo(), 'alt') : '', got.from ? btn('不圈了，要整张', back, 'alt') : '')))); show(); deep()
 }
 // 同一张，几种画风：一张一张在后面做，做好一张亮一张。做过的记着
 function styles(one, row, show) {
   const my = one.turn = {}, add = (id, n, c) => { const b = btn('', () => { one.lv = 'full'; one.st = id; show() }, 'sty'); b.dataset.s = id; b.append(c ? small(c) : el('i'), el('span', '', n)); row.append(b); return b }; one.sty ||= {}; add('', '原来的', one.full)
-  engine().then(async ({ STYLES, styled }) => { for (const s of STYLES) { if (one.turn !== my || cur() !== one) return; let c = one.sty[s.id]; const b = add(s.id, s.n, c); if (c) { show2(b, s.id, one); continue } b.disabled = true; c = await styled(s.id, one.pack); if (!c) { b.remove(); continue } one.sty[s.id] = c; b.querySelector('i').replaceWith(small(c)); b.disabled = false; b.setAttribute('aria-pressed', false) } }).catch(e => console.warn(e)).then(() => { if (row.children.length < 2) row.remove() })          // 一种都做不出来：不要留一排空的
+  engine().then(async ({ STYLES, styled }) => { for (const s of STYLES) { if (one.turn !== my || cur() !== one) return; let c = one.sty[s.id]; const b = add(s.id, s.n, c); if (c) { show2(b, s.id, one); continue } b.disabled = true; c = await styled(s.id, one.pack); if (!c) { b.remove(); continue } c = holed(one, c); one.sty[s.id] = c; b.querySelector('i').replaceWith(small(c)); b.disabled = false; b.setAttribute('aria-pressed', false) } }).catch(e => console.warn(e)).then(() => { if (row.children.length < 2) row.remove() })          // 一种都做不出来：不要留一排空的
 }
 const show2 = (b, id, one) => { const on = styleOf(one) === id; b.classList.toggle('on', on); b.setAttribute('aria-pressed', on) }
 
 // ———— 圈出来：用手指（鼠标）绕着那一样画一圈，圈外面的都不要 ————
-function circle() {
-  at = 'lasso'; const box = el('div', 'live lasso'), c = document.createElement('canvas'), k = Math.min(1, 1000 / Math.max(src.width, src.height)), note = el('p', 'note tell'); c.width = src.width * k; c.height = src.height * k; const g = c.getContext('2d'); let P = [], on = false
-  const paint = done => { g.globalAlpha = 1; g.drawImage(src, 0, 0, c.width, c.height); if (P.length > 1) { g.lineWidth = c.width / 110; g.strokeStyle = '#fff'; g.lineJoin = g.lineCap = 'round'; const path = new Path2D(); P.forEach(([x, y], i) => i ? path.lineTo(x * c.width, y * c.height) : path.moveTo(x * c.width, y * c.height)); if (done) path.closePath(); if (done) { g.save(); const out = new Path2D(path); out.rect(0, 0, c.width, c.height); g.fillStyle = 'rgba(244,246,243,.72)'; g.fill(out, 'evenodd'); g.restore() } g.stroke(path); g.lineWidth /= 2; g.strokeStyle = '#1c368f'; g.stroke(path) } }
+function circle(off = false) {          // off：圈住不要的（字幕、话泡里的字），从变好的线里擦掉
+  const one = cur(), base = off ? one[one.lv === 'shape' ? 'full' : one.lv] && (styleOf(one) ? one.sty[styleOf(one)] : one[one.lv === 'shape' ? 'full' : one.lv]) : src
+  at = 'lasso'; const box = el('div', 'live lasso'), c = document.createElement('canvas'), k = Math.min(1, 1000 / Math.max(base.width, base.height)), note = el('p', 'note tell'); c.width = base.width * k; c.height = base.height * k; const g = c.getContext('2d'); let P = [], on = false
+  const paint = done => { g.globalAlpha = 1; if (off) { g.fillStyle = '#f4f6f3'; g.fillRect(0, 0, c.width, c.height) } g.drawImage(base, 0, 0, c.width, c.height); if (P.length > 1) { g.lineWidth = c.width / 110; g.strokeStyle = '#fff'; g.lineJoin = g.lineCap = 'round'; const path = new Path2D(); P.forEach(([x, y], i) => i ? path.lineTo(x * c.width, y * c.height) : path.moveTo(x * c.width, y * c.height)); if (done) path.closePath(); if (done) { g.save(); const out = new Path2D(path); if (!off) out.rect(0, 0, c.width, c.height); g.fillStyle = 'rgba(244,246,243,.72)'; g.fill(out, 'evenodd'); g.restore() } g.stroke(path); g.lineWidth /= 2; g.strokeStyle = '#1c368f'; g.stroke(path) } }
   const at_ = e => { const r = c.getBoundingClientRect(); return [Math.min(1, Math.max(0, (e.clientX - r.left) / r.width)), Math.min(1, Math.max(0, (e.clientY - r.top) / r.height))] }
   c.style.touchAction = 'none'; c.onpointerdown = e => { e.preventDefault(); c.setPointerCapture(e.pointerId); P = [at_(e)]; on = true; note.textContent = '' }; c.onpointermove = e => { if (!on) return; const q = at_(e), l = P[P.length - 1]; if (Math.hypot(q[0] - l[0], q[1] - l[1]) > .006) { P.push(q); paint() } }
-  c.onpointerup = c.onpointercancel = () => { if (!on) return; on = false; const xs = P.map(p => p[0]), ys = P.map(p => p[1]), big = Math.max(...xs) - Math.min(...xs) > .06 && Math.max(...ys) - Math.min(...ys) > .06; if (P.length < 8 || !big) { if (P.length > 2) note.textContent = big ? '再圈一次，慢一点。' : '太小了，圈大一点。'; P = [] } paint(true) }
+  c.onpointerup = c.onpointercancel = () => { if (!on) return; on = false; const xs = P.map(p => p[0]), ys = P.map(p => p[1]), big = Math.max(...xs) - Math.min(...xs) > .06 && Math.max(...ys) - Math.min(...ys) > .06; if (P.length < 8 || !(big || off && P.length > 9)) { if (P.length > 2) note.textContent = big ? '再圈一次，慢一点。' : '太小了，圈大一点。'; P = [] } paint(true) }
   // 还没圈就按：告诉他先做什么，不要让按钮装死
-  const ok = btn('就要圈里的', () => { if (!P.length || on) { note.textContent = MOUSE ? '先按住鼠标，绕着它画一圈。' : '先用手指，绕着它画一圈。'; return } fresh(P) }, 'main'); box.append(c); root.replaceChildren(el('h1', '', '圈出来'), el('p', 'lead', MOUSE ? '按住鼠标，绕着你要的那一样画一圈。' : '用手指，绕着你要的那一样画一圈。'), box, el('div', 'acts', ok, btn('不圈了', () => result(), 'q')), note); paint(); deep()
+  const ok = btn('就要圈里的', () => { if (!P.length || on) { note.textContent = MOUSE ? '先按住鼠标，绕着它画一圈。' : '先用手指，绕着它画一圈。'; return } if (off) { erase(one, P); return result() } fresh(P) }, 'main'); if (off) ok.textContent = '擦掉圈里的'; const lens = el('div', 'lens', c); box.append(lens); import('./paper.js').then(m => m.paperZoom(lens, c, { drop() { on = false; P = []; paint() }, byPen: false })).catch(() => {})          // 两指可以放大：长截图里的人只有指头那么大
+  root.replaceChildren(el('h1', '', off ? '擦掉一块' : '圈出来'), el('p', 'lead', off ? (MOUSE ? '按住鼠标，绕着不要的那一块画一圈，像字幕、话泡里的字。' : '用手指，绕着不要的那一块画一圈，像字幕、话泡里的字。') : MOUSE ? '按住鼠标，绕着你要的那一样画一圈。' : '用手指，绕着你要的那一样画一圈。'), box, el('div', 'acts', ok, btn(off ? '不擦了' : '不圈了', () => result(), 'q')), note); paint(); deep()
 }

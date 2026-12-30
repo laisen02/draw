@@ -39,6 +39,7 @@ export function ballpoint(canvas, opt = {}) {
   const ro = new ResizeObserver(fit); ro.observe(canvas); fit()
   return {
     undo() { strokes.pop(); redraw(); opt.onend && opt.onend(strokes.length) }, clear() { strokes = []; cur = null; redraw(); opt.onend && opt.onend(0) },
+    drop() { if (!cur) return; strokes.pop(); cur = null; redraw(); opt.onend && opt.onend(strokes.length) }, get byPen() { return !!cur && !cur.touch },          // drop：正在画的这一笔不算（两指放大的时候）；byPen：触控笔或鼠标正在画
     get empty() { return !strokes.length }, set color(c) { color = c; redraw() }, get count() { return strokes.length },
     // 画到一半先放着：dump 记下所有笔画（普通的数字），load 再放回来；纸变大变小了，跟着变
     dump: () => ({ W, H, s: strokes.map(s => s.map(p => [Math.round(p.x * 10) / 10, Math.round(p.y * 10) / 10, Math.round(p.t), Math.round((p.p || 0) * 100) / 100])) }),

@@ -60,7 +60,7 @@ function weigh(c) { const k = 220 / Math.max(c.width, c.height), t = document.cr
 // r = { w, h, full, few, shade, body } 都是画布（来自 app/photo/lines.js）
 export async function addPic(r, name = '', photo = null) {          // photo：原来的照片，也留小小一张，以后对着看
   const id = uid(), have = {}; for (const [k, c, m] of [['full', r.full, 1000], ['f', r.few, 800], ['x', r.shade, 1000], ['b', r.body, 500]]) if (c) have[k] = await png(c, m)
-  if (photo) try { have.p = await toJPG(fit(photo, 900)) } catch (e) { console.warn(e) } const has = Object.keys(have); have.t = await tiny(r.full).catch(() => null)          // has 里没有 t：小图丢了可以再做，存一份的时候不用带
+  if (photo) try { have.p = await toJPG(fit(photo, 1600)) } catch (e) { console.warn(e) } const has = Object.keys(have); have.t = await tiny(r.full).catch(() => null)          // has 里没有 t：小图丢了可以再做，存一份的时候不用带
   await bits.many(Object.entries(have).filter(x => x[1]).map(([k, b]) => [bitOf(id, k), b])); const p = { id, at: Date.now(), upd: Date.now(), w: r.full.width, h: r.full.height, n: name || '我的照片', has, ...(r.st ? { st: r.st } : {}), ...weigh(r.full) }; S.my.unshift(p); await amend('pics', L => [p, ...(L || []).filter(x => x.id !== id)]); return wake(p, have)
 }
 // 存好以后才找到的（外形）：补进去

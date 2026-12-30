@@ -78,7 +78,7 @@ export function sames(pics) {                 // 同一样东西，几个人画�
 }
 // 「都是卢茨画的」「都是《滑稽梦》里的」「都是东北俊子」。漫画里的角色不是画的人；一本书里的，说书；外文名字前后空一格
 const ROLE = /^(东北俊子|初音未来|镜音铃|镜音连)$/, NOBODY = /^没有署名/
-export const by_ = who => { if (ROLE.test(who) || /插图$|图案$/.test(who)) return who; if (NOBODY.test(who)) return '没有署名的'; const b = who.match(/^(《[^》]+》)(的画家|的画工)?$/) || who.match(/^(.+书)里的画家$/); if (b) return b[1] + '里的'; if (/公司$/.test(who)) return who + '书里的'; if (/编$/.test(who)) return who + '的书里的'; return (/^[A-Za-z]/.test(who) ? ' ' : '') + who + (/[A-Za-z0-9.]$/.test(who) ? ' ' : '') + '画的' }
+export const by_ = who => { if (ROLE.test(who) || /插图$|图案$/.test(who)) return who; if (NOBODY.test(who)) return '没有署名的'; if (who === '画专利图的人') return '专利图'; const b = who.match(/^(《[^》]+》)(的画家|的画工)?$/) || who.match(/^(.+书)里的画家$/); if (b) return b[1] + '里的'; if (/公司$/.test(who)) return who + '书里的'; if (/编$/.test(who)) return who + '的书里的'; return (/^[A-Za-z]/.test(who) ? ' ' : '') + who + (/[A-Za-z0-9.]$/.test(who) ? ' ' : '') + '画的' }
 export const single = who => /画的$/.test(by_(who)) && !/纹身师|全世界|老师|学生|工人|画工|画专利图/.test(who)          // 真的是一个人（「你好像喜欢谁画的」只说得出一个人）
 export const mates = who => NOBODY.test(who) ? '' : '也是' + by_(who)          // 没有署名的，不知道是不是同一个人：不说
 export function strips({ pics, books = [], works = [], picOf, kept = [], seed = 1, L, now = Date.now() }) {

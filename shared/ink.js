@@ -31,6 +31,9 @@ function paperMap(L, w, h, cell) {
     for (; v > 0; v--) { acc += hist[v]; if (acc >= target) break }
     g[gy * gw + gx] = v
   }
+  { // 涂满的一大块：从最亮的格子往外走，一格一格慢慢变暗的是光，一下子暗掉一半的是墨。墨下面的纸，用走过来的那一格的亮度
+    const K = gw * gh, ord = [...g.keys()].sort((x, y) => g[y] - g[x]), P = new Float32Array(K), seen = new Uint8Array(K), Q = []; const push = (i, v) => { let l = 0, r = Q.length; while (l < r) { const m = l + r >> 1; Q[m][1] < v ? l = m + 1 : r = m } Q.splice(l, 0, [i, v]) }
+    push(ord[K * .02 | 0], g[ord[K * .02 | 0]]); while (Q.length) { const [i, v] = Q.pop(); if (seen[i]) continue; seen[i] = 1; P[i] = v; const x = i % gw, y = (i - x) / gw; for (const [X, Y] of [[x - 1, y], [x + 1, y], [x, y - 1], [x, y + 1]]) if (X >= 0 && Y >= 0 && X < gw && Y < gh) { const j = Y * gw + X; if (!seen[j]) push(j, g[j] < v * .55 ? v * .995 : g[j]) } } g = P }
   // 涂得很黑的格子会偏暗：用邻居里较亮的值补上（灰度闭运算），再平滑
   const pass = (src, r, sign) => { // 先横着，再竖着
     let s = src; for (const [n, m, a, b] of [[gw, gh, 1, gw], [gh, gw, gw, 1]]) { const o = new Float32Array(src.length); for (let j = 0; j < m; j++) for (let i = 0; i < n; i++) { let v = -Infinity; const e = Math.min(n - 1, i + r) * a + j * b; for (let k = Math.max(0, i - r) * a + j * b; k <= e; k += a) { const t = s[k] * sign; if (t > v) v = t } o[j * b + i * a] = v * sign } s = o } return s

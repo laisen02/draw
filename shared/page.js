@@ -359,7 +359,7 @@ export function* cutting(crop, { seen = null, map = p => p, from = '', whole = f
   let l = w, rr = -1, t = h, b = -1, mass = 0; const ink = p.ink, soft = (x, y) => { for (let Y = Math.max(0, y - 2); Y <= Math.min(h - 1, y + 2); Y++) for (let X = Math.max(0, x - 2); X <= Math.min(w - 1, x + 2); X++) if (keep[Y * w + X]) return true; return false }
   for (let y = 0, i = 0; y < h; y++) for (let x = 0; x < w; x++, i++) if (keep[i]) { mass++; if (x < l) l = x; if (x > rr) rr = x; if (y < t) t = y; b = y } else if (a[i] && (ink[i] || !soft(x, y))) a[i] = 0
   if (rr < 0) return { quality: 'no-ink' }
-  const sure = !(main.fat > .55 && main.m > w * h * .06) && mass < w * h * .4 && !(!poly && main.bad > 2 && main.m > w * h * .05)
+  const calm = poly && !main.bad, sure = !(main.fat > .55 && main.m > w * h * .06 && !calm) && mass < w * h * (calm ? .75 : .4) && !(!poly && main.bad > 2 && main.m > w * h * .05)
   const m = whole ? 0 : 3, X0 = whole ? 0 : Math.max(0, l - m), Y0 = whole ? 0 : Math.max(0, t - m), X1 = whole ? w : Math.min(w, rr + 1 + m), Y1 = whole ? h : Math.min(h, b + 1 + 1), o = mk(X1 - X0, Y1 - Y0), og = pen2d(o), im = og.createImageData(o.width, o.height), d = im.data, [red, green, blue] = r.rgb
   for (let y = Y0, k = 0; y < Y1; y++) for (let x = X0, i = y * w + X0; x < X1; x++, i++, k += 4) if (a[i]) { d[k] = red; d[k + 1] = green; d[k + 2] = blue; d[k + 3] = a[i] } og.putImageData(im, 0, 0)
   let foot = 1; if (G) { const y = G.Y[clamp((l + rr) >> 1, 0, w - 1)] + th * .5; foot = clamp((y - Y0) / (Y1 - Y0), .3, 1) }

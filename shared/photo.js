@@ -39,7 +39,7 @@ const hang = b => { const c = document.createElement('canvas'); c.width = b.widt
 // 帮手。open / find / cut 三件事，每件都先请后台做；后台坏了、12 秒没回话，就换成在这里做，结果一样
 const BAD = { bad: true }
 function helper(opt) {
-  let w = null, n = 0, photo = null, seen = null, last = 0; const wait = new Map(), o = { from: opt.from, ground: opt.ground, whole: opt.whole }
+  let w = null, n = 0, photo = null, seen = null, last = 0; const wait = new Map(), o = { from: opt.from, ground: opt.ground, whole: opt.whole }, oc = opt.keep ? { ...o, ground: 'keep' } : o
   const off = () => { w?.terminate(); w = null; for (const f of [...wait.values()]) f(BAD); wait.clear() }
   try { if (typeof OffscreenCanvas === 'function' && typeof createImageBitmap === 'function') { w = new Worker(new URL('./photo-worker.js', import.meta.url), { type: 'module' }); w.onerror = e => { e.preventDefault?.(); off() }; w.onmessageerror = off; w.onmessage = ({ data }) => { if (data.bad) { console.warn(data.bad); off() } else wait.get(data.id)?.(data) } } } catch { w = null }
   const ask = (job, q = {}, give = []) => new Promise(res => { if (!w) return res(BAD); const id = ++n, t = setTimeout(off, 12000); wait.set(id, r => { clearTimeout(t); wait.delete(id); res(r) }); try { w.postMessage({ id, job, ...q }, give) } catch { off() } })
@@ -51,8 +51,8 @@ function helper(opt) {
     },
     async find() { const r = await ask('find', { opt: o }); return r.bad ? seen = await inSteps(looking(photo, o)) : r.seen },
     async cut(win, v) {       // 又要剪新的一次，旧的那次就返回 null
-      const me = ++last, r = await ask('cut', { win, v, opt: o }); if (!r.bad) return r.ink; if (me !== last) return null
-      seen ||= await inSteps(looking(photo, o)); const crop = grab(photo, win, v), ink = await inSteps(cutting(crop, { ...o, seen, map: mapOf(photo, win, v, crop.width / win.w) }), () => me === last); return ink && { ...ink, crop }
+      const me = ++last, r = await ask('cut', { win, v, opt: oc }); if (!r.bad) return r.ink; if (me !== last) return null
+      seen ||= await inSteps(looking(photo, o)); const crop = grab(photo, win, v), ink = await inSteps(cutting(crop, { ...oc, seen, map: mapOf(photo, win, v, crop.width / win.w) }), () => me === last); return ink && { ...ink, crop }
     },
     stop() { last++; if (w) ask('stop') },
   }
@@ -100,7 +100,7 @@ export async function takeDrawing(opt = {}) {
   const onr = () => layout(false); addEventListener('resize', onr); layout(true); requestAnimationFrame(() => box.classList.add('on'))
   let quit = null; const unback = cover1(() => quit?.(null)), close = () => { unback(); removeEventListener('resize', onr); box.classList.remove('on'); setTimeout(() => box.remove(), 220) }
   let words = $('.t').textContent; const show = t => { $('.t').textContent = t }, tell = t => { words = t; show(t) }, usual = () => { if (!box.classList.contains('pkno')) return; box.classList.remove('pkno'); $('.go').hidden = false; if ($('.pkeep')) $('.pkeep').hidden = true; if ($('.pkoff')) $('.pkoff').hidden = false; tell(opt.hint || '把你的画挪进框里') }
-  const sorry = q => { tell({ 'no-ink': '框里没看到你的画。挪一挪，或者' + AGAIN + '。', 'too-dark': '光太暗，看不清。换个亮一点的地方。' }[q] || '分不清哪些是你画的。离近一点再拍。'); box.classList.add('pkno'); $('.go').hidden = true; if ($('.pkeep')) { $('.pkeep').hidden = false; if ($('.pkoff')) $('.pkoff').hidden = true } }       // 看不清就老实说，不把乱七八糟的放上去
+  const sorry = q => { tell({ 'no-ink': '框里没看到你的画。挪一挪，或者' + AGAIN + '。', 'too-dark': '光太暗，看不清。换个亮一点的地方。' }[q] || '分不清哪些是你画的。离近一点再拍。'); box.classList.add('pkno'); $('.go').hidden = true; if ($('.pkeep')) { $('.pkeep').hidden = false; if ($('.pkoff') && !opt.asis) $('.pkoff').hidden = true } }       // 看不清就老实说，不把乱七八糟的放上去
   // 打开 → 放上来 → 找 → 自己框好 → 先悄悄剪
   const ready = async res => {
     try { photo = await work.open(file) } catch { return res({ error: 'open' }) } if (over) return
@@ -114,6 +114,8 @@ export async function takeDrawing(opt = {}) {
     $('.re').onclick = async () => { const f = await pickPhoto(); if (!f || over) return; over = true; clearTimeout(soon); close(); work.end(); done(await takeDrawing({ ...opt, file: f })) }
     if (opt.cancel !== false) { const b = document.createElement('button'); b.textContent = '算了'; b.className = 'pkoff'; $('.pkbar').prepend(b); b.onclick = () => end(null) }
     if (opt.stay) { const b = document.createElement('button'); b.textContent = '就留在本子里'; b.className = 'pkeep'; b.hidden = true; $('.pkbar').prepend(b); b.onclick = () => end({ stay: true }) }
+    // 画了二十分钟，程序却分不清哪些是你画的：照原样留下这张照片（框里看得到的那一块）
+    if (opt.asis) { const b = document.createElement('button'); b.textContent = '就留这张照片'; b.className = 'pkeep'; b.hidden = true; $('.pkbar').prepend(b); b.onclick = () => { if (!photo) return; const k = Math.min(3, 1400 / Math.max(win.w, win.h)), c = document.createElement('canvas'), g = c.getContext('2d'); c.width = Math.round(win.w * k); c.height = Math.round(win.h * k); g.fillStyle = '#fff'; g.fillRect(0, 0, c.width, c.height); g.setTransform(k, 0, 0, k, 0, 0); g.translate(x - win.x, y - win.y); g.rotate(r); g.scale(s, s); g.drawImage(photo, -photo.width / 2, -photo.height / 2); end({ canvas: c, photo: c, asis: true }) } }
     $('.go').onclick = async () => {
       if (busy) return; const me = busy = ++turn, gone = () => over || busy !== me; await found1; if (gone()) return; if (!mine0) hold()
       const slow = setTimeout(() => { if (!gone()) show('正在剪下来。') }, 150); let ink = null       // 一下子就好的话，不用说

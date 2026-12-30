@@ -8,7 +8,7 @@ import { waysFor, wayOf } from './verbs.js'
 import { tile, mineOf } from './wall.js'
 import { partner } from './easel.js'
 import * as store from './store.js'
-import { page, start, keyOf, closeAll, stale } from './app.js'
+import { page, start, keyOf, closeAll, stale, go } from './app.js'
 import { tries } from './mine.js'
 import { kin } from './find.js'
 
@@ -24,7 +24,7 @@ export function openAfter(w) {
   const others = waysFor(p).filter(x => x.w.id !== did && !x.room).slice(0, 6); if (others.length) { const s = sec('同一张，换个画法', ...others.map(x => way(p, x.w.id))), t = signOf(p, others.some(x => x.w.id === 'mix') && partner(p)); if (t) s.append(signed(t)); root.append(s) }
   // 刚画完一张日漫的脸，想要的多半是另一张日漫的脸：同一种画风里，简单的、没看过的先来
   const ST = styleOf(p), more = ST ? picsOf(ST.id).filter(q => q && q.key !== p.key && q.d < 3 && !store.st.seen[q.key]?.n).sort((a, b) => a.d - b.d || (b.b || 0) - (a.b || 0)).slice(0, 7) : []; if (more.length > 2) { const s = sec('再来一张「' + ST.n + '」', ...more.map(q => tile(q, more.map(x => x.key)))); s.firstChild.append(btn('怎么画', () => openStyle(ST.id), 'q')); root.append(s) }
-  const had = new Set(more.length > 2 ? more.map(q => q.key) : []), K = kin(p, PICS, SRC, 9, undefined, styleOf), like = [...K.same.slice(0, 4), ...K.like].filter(q => !had.has(q.key)).slice(0, 7); root.append(sec('像它的另一张', ...like.map(q => tile(q, like.map(x => x.key))))); if (has) tries(w).then(x => x && two.after(x)); return P
+  const had = new Set(more.length > 2 ? more.map(q => q.key) : []), K = kin(p, PICS, SRC, 9, undefined, styleOf), like = [...K.same.slice(0, 4), ...K.like].filter(q => !had.has(q.key)).slice(0, 7); if (like.length) root.append(sec('像它的另一张', ...like.map(q => tile(q, like.map(x => x.key))))); else if (p.mine) root.append(el('section', 'rel', btn('再变一张照片', () => { closeAll(); go('photo', { tap: true }) }, 'alt'))); if (has) tries(w).then(x => x && two.after(x)); return P
 }
 const sec = (t, ...k) => { const r = roll(el('div', 'row', ...k)); return el('section', 'rel', el('h2', '', t), r) }
 function way(p, id, lv = id === 'one' ? 1 : 2, name = '') { const c = el('canvas'), b = btn('', () => start(p, id, lv, id === 'mix' ? { with: partner(p)?.key } : {}), 'way'); b.append(c, el('span', '', name || wayOf(id).n)); requestAnimationFrame(async () => { const o = { lv }; if (id === 'mix') o.other = await look(partner(p), 'small'); if (id === 'restyle') { const s = stylesFor(p)[0]; o.other = s && await look(inStyle(s, p), 'small') } show(c, id, await look(p, lv === 2 ? 'small' : 'big'), o) }); return b }

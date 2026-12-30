@@ -107,10 +107,13 @@ boot()
 // ———— 没有网也打得开；请浏览器别随便清掉画 ————
 import { at as urlOf } from '../pics/index.js'
 import { STYLES } from '../pics/styles.js'
-if ('serviceWorker' in navigator && (location.protocol === 'https:' || location.port === '4173' || new URLSearchParams(location.search).has('sw'))) navigator.serviceWorker.register('sw.js', { updateViaCache: 'none' }).then(async () => {
+// 第一次来：先让第一屏的图到齐（最多等六秒），再在后台存离线那一套，不抢网
+const settled = () => new Promise(done => { const t0 = performance.now(), f = () => { const L = [...document.querySelectorAll('.wall .tile img')].slice(0, 8); if (performance.now() - t0 > 6000 || L.length > 3 && L.every(i => i.complete)) done(); else setTimeout(f, 250) }; f() })
+if ('serviceWorker' in navigator && (location.protocol === 'https:' || location.port === '4173' || new URLSearchParams(location.search).has('sw'))) (navigator.serviceWorker.controller ? Promise.resolve() : settled()).then(() => navigator.serviceWorker.register('sw.js', { updateViaCache: 'none' })).then(async () => {
   const r = await navigator.serviceWorker.ready, app = matchMedia('(display-mode: standalone)').matches || navigator.standalone || location.hostname === 'localhost'
   // 装到桌面以后：墙上的小图全部存好，没有网也看得到整面墙。没装的，只存眼前看过的这些。大图看过的才存
-  //   每一种画风的封面排最前面：在地铁里第一次点「画风」，也看得到
-  const covers = STYLES.map(s => picOf(s.face)).filter(Boolean).map(p => urlOf(p, 't')); if (!navigator.connection?.saveData) setTimeout(() => r.active?.postMessage({ wall: [...covers, ...(app ? PICS.map(p => urlOf(p, 't')) : [...document.querySelectorAll('.wall img')].map(i => i.src))] }), app ? 8000 : 2500)
+  //   先存看过的，再存每一种画风的封面：在地铁里第一次点「画风」，也看得到
+  const covers = STYLES.map(s => picOf(s.face)).filter(Boolean).map(p => urlOf(p, 't')); const q = await navigator.storage?.estimate?.().catch(() => null), roomy = !q?.quota || q.quota - q.usage > 15e7, got = () => performance.getEntriesByType('resource').map(e => e.name).filter(u => /\/pics\/.*\.webp/.test(u))          // got：后台还没接手以前就看过的
+  if (!navigator.connection?.saveData) setTimeout(() => r.active?.postMessage({ wall: [...new Set([...got(), ...[...document.querySelectorAll('.wall img')].map(i => i.src), ...covers, ...(app && roomy ? PICS.map(p => urlOf(p, 't')) : [])])] }), app ? 8000 : 2500)
 }).catch(e => console.warn('sw', e.message))
 navigator.storage?.persist?.().catch(() => {})
