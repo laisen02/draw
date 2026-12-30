@@ -124,6 +124,7 @@ if ('serviceWorker' in navigator && (location.protocol === 'https:' || location.
   // 装到桌面以后：墙上的小图全部存好，没有网也看得到整面墙。没装的，只存眼前看过的这些。大图看过的才存
   //   先存看过的，再存每一种画风的封面：在地铁里第一次点「画风」，也看得到
   const covers = STYLES.map(s => picOf(s.face)).filter(Boolean).map(p => urlOf(p, 't')); const q = await navigator.storage?.estimate?.().catch(() => null), roomy = !q?.quota || q.quota - q.usage > 15e7, got = () => performance.getEntriesByType('resource').map(e => e.name).filter(u => /\/pics\/.*\.webp/.test(u))          // got：后台还没接手以前就看过的
-  if (!navigator.connection?.saveData) setTimeout(() => r.active?.postMessage({ wall: [...new Set([...got(), ...[...document.querySelectorAll('.wall img')].map(i => i.src), ...covers, ...(app && roomy ? PICS.map(p => urlOf(p, 't')) : [])])] }), app ? 8000 : 2500)
+  const more = () => r.active?.postMessage({ wall: [...new Set([...got(), ...[...document.querySelectorAll('.wall img')].map(i => i.src), ...covers, ...(app && roomy ? PICS.map(p => urlOf(p, 't')) : [])])] })
+  if (!navigator.connection?.saveData) { setTimeout(more, app ? 8000 : 2500); addEventListener('online', () => setTimeout(more, 3000)) }          // 断过网，那一趟就停了：有网了接着存
 }).catch(e => console.warn('sw', e.message))
 navigator.storage?.persist?.().catch(() => {})

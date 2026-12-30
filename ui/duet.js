@@ -7,7 +7,7 @@ const day = t => { const d = new Date(t); return `${d.getFullYear()} 年 ${d.get
 // 「葛饰北斋，1823 年」：括号里的、太长的不要
 export const byline = p => { if (!p || p.mine) return p ? '原来的' : ''; const s = SRC[p.src] || {}, y = (s.when || '').replace(/（[^）]*）/g, '').trim(), year = y.length > 14 ? y.match(/\d{3,4}(–\d{2,4})? ?年?/)?.[0] || '' : y; return [s.who, year].filter(Boolean).join('，') }
 export function duet(w, p) {
-  const i = new Image(); i.src = at(p); i.alt = p.n; i.className = 'was'; const t = signOf(p), box = el('div', 'two duet' + (p.w / p.h > 1.35 ? ' wide' : ''), el('figure', 'them', i, t ? signed(t) : el('figcaption', '', byline(p))), el('figure', 'you', el('div', 'leaf', mineOf(w)), el('figcaption', '', '你，' + day(w.at))))
+  const i = new Image(); i.src = at(p); i.alt = p.n; i.className = 'was'; const t = signOf(p), box = el('div', 'two duet' + (p.w / p.h > 1.25 ? ' wide' : ''), el('figure', 'them', i, t ? signed(t) : el('figcaption', '', byline(p))), el('figure', 'you', el('div', 'leaf', mineOf(w)), el('figcaption', '', '你，' + day(w.at))))
   if (p.mine && p.url.p) { const o = new Image(); o.src = p.url.p; o.alt = '原来的照片'; o.className = 'orig'; box.prepend(el('figure', 'them', o, el('figcaption', '', '原来的照片'))); box.classList.add('three') } return box
 }
 // 存成一张图：1080×1350。上面黑的，下面一张白纸，纸上是蓝的。作者规定要写的那几行照抄

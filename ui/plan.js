@@ -87,7 +87,7 @@ export function today(o, turn = 0) {
 // 最上面那一句：和主人有关的就说，没有就轮着说。不夸奖，不提隔了多久（docs/research/26：开了 176 次，176 次都是同一句）
 export function hello({ works = [], picOf, now, visit = 1 }) {
   const L = works[works.length - 1], h = new Date(now).getHours(), d = new Date(now).getDay(), ago = L ? daysBetween(L.at, now) : 0, x = L && !L.extra?.learn && picOf(L.item) && thingOf(picOf(L.item))
-  if (!L) return visit < 2 ? '今天画点什么？' : '先画一张小的？'; if (!ago) return '还想再画一张？'; if (h >= 22 || h < 5) return '睡前画一张？'; if (ago > 13) return '先画一张小的，热热手。'
+  if (!L) return visit < 2 ? '今天画点什么？' : '先画一张小的？'; if (!ago) return '今天画过了。'; if (h >= 22 || h < 5) return '睡前画一张？'; if (ago > 13) return '先画一张小的，热热手。'
   if (x && !/^(女人|男人|小孩|老人|人)$/.test(x.k) && ago < 7 && visit % 3 === 1) return `上次画了${x.k}，今天呢？`; if ((d === 6 || !d) && visit % 2) return '周末，慢慢画一张？'; const T = ['今天画点什么？', '挑一张，就开始。', '今天想画谁？', '本子在旁边吗？', h < 11 ? '早，先画一张？' : '停一下，画一张？']; return T[visit % T.length]
 }
 // 玩一下：另一张小的，换一种好玩的画法；六天里不重样

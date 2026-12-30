@@ -25,7 +25,7 @@ export async function openDraw({ p, way, lv = way === 'one' ? 1 : 2, opt = {}, n
   const P = page(root, { name: 'draw', title: el('span', 'name', opt.d?.t || w.n), right: [hand], onclose() { saveHalf(); over = true; cancelAnimationFrame(raf); keepAwake(false); removeEventListener('pagehide', saveHalf); document.removeEventListener('visibilitychange', hide); stale('mine') }, keys: e => { if (e.key === ' ' || e.key === 'ArrowRight') { act(1); return true } if (e.key === 'ArrowLeft') { act(-1); return true } if (/^[zZ]$/.test(e.key) && pen) { pen.undo(); return true } return false }, state: () => ({ p: p.key, way, ...now() }) })
   const goal = el('div', 'goal', el('canvas'), el('span', '', '画完是这样')); goal.hidden = true; stage.append(goal); const hide = () => { if (document.visibilityState === 'hidden') saveHalf() }; addEventListener('pagehide', saveHalf); document.addEventListener('visibilitychange', hide)          // 手机可能随时把这一页收走
   setTimeout(() => import('../shared/photo.js').catch(() => {}), 1500)          // 先把拍照的拿好：按了再拿，慢的时候相机出不来
-  const pickBox = el('div', 'pick-box'); pickBox.hidden = true; root.append(stage, say, pickBox, padBox, foot); keepAwake(true); sit(); store.works().then(L => { if (!L.length && !over && !store.st.sig.some(s => s.t === 'done')) root.prepend(el('p', 'note onpaper', '拿一支圆珠笔、一个本子，画在纸上。' + (MOUSE ? '电脑' : '手机') + '只是给你看图。')) }).catch(() => {});          // 第一次来的人：不知道是画在纸上的
+  const pickBox = el('div', 'pick-box'); pickBox.hidden = true; root.append(stage, say, pickBox, padBox, foot); keepAwake(true); sit(); store.works().then(L => { if (!L.length && !over && !store.st.sig.some(s => s.t === 'done')) root.prepend(el('p', 'note onpaper', '拿一支圆珠笔、一个本子，画在纸上。' + (MOUSE ? '电脑' : '手机') + '只是给你看图。没带？按右上角「' + HAND + '」。')) }).catch(() => {});          // 第一次来的人：不知道是画在纸上的
   store.half.get(p.key, way, HID) && toPad(true)
 
   // ———— 每种画法 ————
@@ -64,7 +64,7 @@ export async function openDraw({ p, way, lv = way === 'one' ? 1 : 2, opt = {}, n
   // 从画风页「第一张，先画它」进来的：带着那张图自己的三步（styles.json 的 first.pen）；别的图就用那种画风的三步
   const guideOf = () => { const s = S.guide && sty(S.guide); return !s ? null : s.first?.k === p.key && s.first.pen || s.pen }, steps3 = () => { const G = guideOf(); if (!G) return false; S.rule = clamp(S.rule || 0, 0, G.length - 1); line(G[S.rule] + (/[。？！]$/.test(G[S.rule]) ? '' : '。')); rules(G.length); return true }
   // 换个画风、照着画风页的三步画：上一步、下一步
-  const rules = N => { b('上一步', () => act(-1), S.rule < 1); dots(S.rule + 1, N); b('下一步', () => act(1), S.rule >= N - 1, 'next') }
+  const rules = N => { b('上一步', () => act(-1), S.rule < 1); dots(S.rule + 1, N); b('下一步', () => act(1), S.rule >= N - 1, 'next'); done.classList.toggle('wait', S.rule < N - 1) }
   // 挑一种画风：点了马上换，例子随后到；等的时候又挑了别的，先前那一种就作废
   const choose = async (id, m) => { S.style = id; if (m) S.mixed = m; S.rule = 0; S.other = S.bits = opt.with = undefined; S.pick = false; set(); if (id === 'mix') { const q = await bitsOf(S.mixed); if (S.style !== id || over) return; S.bits = q } else { const o = await look(like(sty(id), p), 'big'); if (S.style !== id || over) return; if (!o) { tell('右上角的例子没有到，网断了吗？网好了它自己会来。'); later(() => !over && S.style === id && !S.other && choose(id)) } S.other = o } set() }
   const kinds = w => { const k = KIND[w].list.find(x => x.id === kindOf(w, p, S.kind)); S.kind = k.id; const x = btn('换一种', () => { S.pick = !S.pick; set() }, S.pick ? 'on' : ''); x.setAttribute('aria-expanded', !!S.pick); ctl.append(x); return k }
