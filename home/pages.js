@@ -107,7 +107,7 @@ function credit(k) { const p = el('p', 'src', [k.title, k.artist, k.year, k.tool
 // ———— 画过的一张 ————
 // 没拍的那一张，是谁：老画里的那位；自己画过、又请回来的那位；自己从大画里框的那一块
 async function inBook(w) { if (w.way === 'pic' && /^my\//.test(w.item)) { const b = await book.bits.get('pic:' + w.item.slice(3) + '.full').catch(() => null); return b ? { src: blobURL(b), old: true } : null }          // 照着自己的照片画的
-  if (w.way === 'pic') return { src: 'pics/' + w.item.replace('/', '/t/') + '.webp', old: true }          // 第二版画的：小图在图墙那里
+  if (w.way === 'pic') return !w.item ? null : { src: 'pics/' + w.item.replace('/', '/t/') + '.webp', old: true }          // 第二版画的：小图在图墙那里
   const it = itemOf(w.way + '/' + w.item), cut = /^frame\./.test(w.item || ''); if (it?.stand?.img && !cut) return { src: it.stand.img, old: true }; const b = cut ? w.hasThing && await book.bit(w.id, 'thing') : w.own && (await book.bit(w.own, 'self') || await book.bit(w.own, 'thing')); return b ? { src: blobURL(b) } : it?.stand?.img ? { src: it.stand.img, old: true } : null }
 export function openWork(w) {
   open(async q => {
@@ -143,7 +143,7 @@ export async function openMine(msg = '') {
 const tell = t => { const p = $('#bookmsg'); if (p) p.textContent = t }
 async function free() {                          // 没跟着手机画的，也站到那条线上
   const { takeDrawing } = await import('../shared/photo.js'); const r = await takeDrawing({ hint: '把你画的挪进框里' }).catch(() => ({ error: 1 })); if (!r) return; if (r.error || !r.canvas) { tell(MOUSE ? '这张打不开。iPhone 的照片要先存成 JPG。' : '这张照片打不开，换一张。'); return }       // 照片里只剩这次画的：shared/page.js
-  const c = book.fit(r.canvas, 1000), png = await book.toPNG(c), last = C.S.works.at(-1); loose = { id: book.uid(), v: 1, at: Math.max(Date.now(), (last?.at || 0) + 1), way: 'free', item: '', step: '', state: '', how: 'photo', shape: 'thing', ink: await book.toPNG(book.fit(r.canvas, 1400)), thing: png, self: png, size: [c.width, c.height], inkAt: { x: 0, y: 0, w: 1, h: 1 }, oldAt: null, foot: r.foot ?? 1, say: '', own: null, photo: r.photo ? await book.toJPG(book.fit(r.photo, 1600)).catch(() => null) : null, extra: {} }; await keepLoose()
+  const c = book.fit(r.canvas, 1000), png = await book.toPNG(c), last = C.S.works.at(-1); loose = { id: book.uid(), v: 1, at: book.stamp(last), way: 'free', item: '', step: '', state: '', how: 'photo', shape: 'thing', ink: await book.toPNG(book.fit(r.canvas, 1400)), thing: png, self: png, size: [c.width, c.height], inkAt: { x: 0, y: 0, w: 1, h: 1 }, oldAt: null, foot: r.foot ?? 1, say: '', own: null, photo: r.photo ? await book.toJPG(book.fit(r.photo, 1600)).catch(() => null) : null, extra: {} }; await keepLoose()
 }
 let loose = null                                 // 拍好了、还没存上的那一张：一直拿在手里，不会不见
 async function keepLoose() {

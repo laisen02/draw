@@ -28,7 +28,7 @@ export function ballpoint(canvas, opt = {}) {
   const redraw = () => { if (!g) return; g.setTransform(dpr, 0, 0, dpr, 0, 0); g.clearRect(0, 0, W, H); strokes.forEach(s => paintStroke(g, s)) }
   const pt = e => { const r = canvas.getBoundingClientRect(), k = canvas.clientWidth / r.width; return { x: (e.clientX - r.left) * k, y: (e.clientY - r.top) * k, t: e.timeStamp, p: e.pressure } }
   let sawPen = false          // 用过触控笔以后，手掌（手指）搁在纸上都不算；手掌先碰到的那一道，笔一落下就拿掉
-  canvas.addEventListener('pointerdown', e => { if (e.pointerType === 'pen') { sawPen = true; if (cur?.touch) { strokes.pop(); cur = null; redraw() } } else if (e.pointerType === 'touch' && (sawPen || Math.max(e.width || 0, e.height || 0) > 56)) return; if (cur || e.button > 0) return; e.preventDefault(); canvas.setPointerCapture?.(e.pointerId); cur = [pt(e)]; cur.id = e.pointerId; cur.touch = e.pointerType === 'touch'; strokes.push(cur); dot(g, cur[0]); opt.onstart && opt.onstart() })
+  canvas.addEventListener('pointerdown', e => { if (e.pointerType === 'pen') { if (!sawPen) { const n = strokes.length; strokes = strokes.filter(s => s === cur || !(s.touch && e.timeStamp - s[s.length - 1].t < 3000)); if (strokes.length < n) redraw() } sawPen = true; if (cur?.touch) { strokes.pop(); cur = null; redraw() } } else if (e.pointerType === 'touch' && (sawPen || Math.max(e.width || 0, e.height || 0) > 56)) return; if (cur || e.button > 0) return; e.preventDefault(); canvas.setPointerCapture?.(e.pointerId); cur = [pt(e)]; cur.id = e.pointerId; cur.touch = e.pointerType === 'touch'; strokes.push(cur); dot(g, cur[0]); opt.onstart && opt.onstart() })
   canvas.addEventListener('pointermove', e => {
     if (!cur || e.pointerId !== cur.id) return; e.preventDefault()
     const more = e.getCoalescedEvents?.()

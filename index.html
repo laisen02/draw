@@ -2,6 +2,9 @@
 <html lang="zh-Hans">
 <head>
 <meta charset="utf-8">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self' blob: data:; connect-src 'self' blob: data: https://api.github.com; script-src 'self' 'unsafe-inline' 'wasm-unsafe-eval' blob:; worker-src 'self' blob:; style-src 'self' 'unsafe-inline'">
+<meta name="referrer" content="no-referrer">
+<meta name="robots" content="noindex, nofollow">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <title>画点什么</title>
 <meta name="theme-color" content="#f4f6f3">
@@ -13,24 +16,46 @@
 <meta name="mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-title" content="画点什么">
 <link rel="stylesheet" href="ui/style.css">
-<link rel="modulepreload" href="ui/how.js"><link rel="modulepreload" href="ui/people.js"><link rel="modulepreload" href="pics/how.js"><link rel="modulepreload" href="ui/app.js">
+<link rel="modulepreload" href="ui/app.js">
 <link rel="modulepreload" href="ui/kit.js">
+<link rel="modulepreload" href="shared/back.js">
+<link rel="modulepreload" href="shared/book.js">
+<link rel="modulepreload" href="pics/index.js">
+<link rel="modulepreload" href="learn/measure.js">
 <link rel="modulepreload" href="ui/store.js">
-<link rel="modulepreload" href="ui/wall.js">
-<link rel="modulepreload" href="ui/easel.js">
+<link rel="modulepreload" href="pics/styles.js">
+<link rel="modulepreload" href="ui/guide.js">
+<link rel="modulepreload" href="ui/manga.js">
+<link rel="modulepreload" href="ui/find.js">
+<link rel="modulepreload" href="ui/restyle.js">
 <link rel="modulepreload" href="ui/paint.js">
 <link rel="modulepreload" href="ui/verbs.js">
+<link rel="modulepreload" href="pics/how.js">
 <link rel="modulepreload" href="ui/suggest.js">
-<link rel="modulepreload" href="ui/find.js">
-<link rel="modulepreload" href="shared/book.js">
-<link rel="modulepreload" href="shared/back.js">
+<link rel="modulepreload" href="ui/grow.js">
+<link rel="modulepreload" href="ui/days.js">
+<link rel="modulepreload" href="ui/plan.js">
 <link rel="modulepreload" href="shared/zoom.js">
-<link rel="modulepreload" href="pics/index.js">
-<link rel="modulepreload" href="ui/styles.js">
+<link rel="modulepreload" href="ui/easel.js">
+<link rel="modulepreload" href="ui/swipe.js">
+<link rel="modulepreload" href="ui/how.js">
+<link rel="modulepreload" href="ui/people.js">
 <link rel="modulepreload" href="ui/mix.js">
-<link rel="modulepreload" href="ui/restyle.js">
-<link rel="modulepreload" href="ui/manga.js">
-<link rel="modulepreload" href="pics/styles.js">
+<link rel="modulepreload" href="ui/styles.js">
+<link rel="modulepreload" href="ui/order.js">
+<link rel="modulepreload" href="ui/cats.js">
+<link rel="modulepreload" href="pics/cast.js">
+<link rel="modulepreload" href="ui/wall.js">
+<link rel="modulepreload" href="ui/today.js">
+<link rel="modulepreload" href="pics/lutz.js">
+<link rel="modulepreload" href="pics/japan.js">
+<link rel="modulepreload" href="pics/funny.js">
+<link rel="modulepreload" href="pics/psf.js">
+<link rel="modulepreload" href="pics/plant.js">
+<link rel="modulepreload" href="pics/odd.js">
+<link rel="modulepreload" href="pics/real.js">
+<link rel="modulepreload" href="pics/komon.js">
+<link rel="modulepreload" href="pics/old.js">
 <link rel="modulepreload" href="pics/manga.js">
 <link rel="modulepreload" href="pics/toon.js">
 <link rel="modulepreload" href="pics/comic.js">
@@ -44,15 +69,10 @@
 <link rel="modulepreload" href="pics/moon.js">
 <link rel="modulepreload" href="pics/bot.js">
 <link rel="modulepreload" href="pics/card.js">
-<link rel="modulepreload" href="pics/lutz.js">
-<link rel="modulepreload" href="pics/japan.js">
-<link rel="modulepreload" href="pics/funny.js">
-<link rel="modulepreload" href="pics/psf.js">
-<link rel="modulepreload" href="pics/plant.js">
-<link rel="modulepreload" href="pics/odd.js">
-<link rel="modulepreload" href="pics/real.js">
-<link rel="modulepreload" href="pics/komon.js">
-<link rel="modulepreload" href="pics/old.js">
+<link rel="modulepreload" href="pics/manga3.js">
+<link rel="modulepreload" href="pics/manga4.js">
+<link rel="modulepreload" href="pics/manga5.js">
+<link rel="modulepreload" href="pics/manga6.js">
 <script>performance.setResourceTimingBufferSize?.(1500); { const h = new Date().getHours(); if (h >= 22 || h < 5) document.documentElement.classList.add('night') }</script>
 </head>
 <body>

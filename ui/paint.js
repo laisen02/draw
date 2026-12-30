@@ -2,6 +2,8 @@
 //   黑 = 原来的画；蓝 = 主人要画的、能按的
 //   const I = await look(pic, 'big')                 图、几笔、剪影、步骤，用到的都备好
 //   paint(way, g, W, H, I, { lv, t, … })              t：过了几秒，会动的画法用
+import { MEASURE } from '../learn/measure.js'
+import { head } from './guide.js'
 import { at } from '../pics/index.js'
 import { img, cv, rnd, hash, clamp, MOUSE } from './kit.js'
 import { MANGA } from './manga.js'
@@ -168,6 +170,17 @@ export function piece(I, n = 0) {
 export const stepAt = (t, N) => { const k = Math.floor((t || 0) / .85) - 2, L = N + 3; return k < 0 || k >= L * 2 ? N : Math.min(N, k % L + 1) }, stepsEnd = N => (2 + (N + 3) * 2) * .85
 const peekAt = t => { const q = t % 6.2; return .82 * (q < 3.5 ? 0 : q < 4 ? (q - 3.5) * 2 : q < 5.3 ? 1 : q < 5.8 ? 1 - (q - 5.3) * 2 : 0) }
 const P = {
+  // 先搭架子：圆 → 十字线 → 脸的边 → 眼睛 → 鼻子嘴耳朵 → 头发 → 衣服和涂黑。o.step：到第几步；没说就是画完的样子，上面淡淡看得到架子
+  //   有做好的七步图（p.g，原画自己的线一根根分好的）就用它；没有，就照量好的点把那一块露出来。前六步先放大到头（m.zoom），最后一步回到整张
+  build(g, W, H, I, o) {
+    const m = MEASURE[I.p.key]; if (!m) return P.copy(g, W, H, I, o); const N = 7, n = o.whole ? N : o.step || (o.t != null ? Math.min(N, 1 + Math.floor(o.t / 1.15)) : N), book = I.p.g && I.steps?.length === N, z = m.zoom && n < N && !o.whole && !I.tiny ? m.zoom : [0, 0, 1, 1], zw = z[2] - z[0], zh = z[3] - z[1], top = o.fit?.top || 0, k = Math.min(W * .92 / (zw * I.w), (H - top) * .94 / (zh * I.h)), b = { w: I.w * k, h: I.h * k }; b.x = W / 2 - (z[0] + zw / 2) * b.w; b.y = top + (H - top) / 2 - (z[1] + zh / 2) * b.h
+    if (n === N) { at_level(g, I, b, 2); if (o.lines !== false && !o.whole) { g.save(); head(g, b, m, { n: 3, w: Math.max(1.5, b.w / 210), dim: .42 }); g.restore() } return b }
+    if (book && n < 3) { head(g, b, m, { n, w: Math.max(1.8, m.r * b.w / 55), fresh: n > 1 }); return b }          // 圆和十字线自己画：头顶被格子切掉的，圆也是完整的
+    if (book) { const s = I.steps[n - 1]; if (s) { g.save(); g.beginPath(); g.rect(0, 0, W, H); g.clip(); put(g, s, b); g.restore() } return b }
+    const w = Math.max(1.7, m.r * b.w / 60), R = m.r * b.w, X = p => [b.x + p[0] * b.w, b.y + p[1] * b.h], see = L => { g.save(); g.beginPath(); for (const [x0, y0, x1, y1] of L) g.rect(x0, y0, x1 - x0, y1 - y0); g.clip(); at_level(g, I, b, 2); g.restore() }; g.save(); g.globalAlpha = .12; at_level(g, I, b, 2); g.restore()
+    if (n > 3 && m.box) see(m.box.map(q => { const a = X(q), z = X(q.slice(2)), e = (z[0] - a[0]) * .14, f = (z[1] - a[1]) * .3; return [a[0] - e, a[1] - f, z[0] + e, z[1] + f * .5] })); if (n > 4) { const L = [m.nose, m.mouth].filter(Boolean).map(X); if (L.length) { const x = L.map(p => p[0]), y = L.map(p => p[1]); see([[Math.min(...x) - R * .26, Math.min(...y) - R * .14, Math.max(...x) + R * .26, Math.max(...y) + R * .2]]) } } if (n > 5) at_level(g, I, b, 2)
+    head(g, b, m, { n: Math.min(n, 3), w, fresh: n < 4, dim: n > 5 ? .4 : n > 3 ? .6 : 1 }); return b
+  },
   copy(g, W, H, I, o) { const b = fit(I, W, H, o.fit); at_level(g, I, b, o.lv ?? 2); if (o.grid) for (let i = 1; i < 4; i++) { const n = 4; line(g, b.x + b.w * i / n, b.y, b.x + b.w * i / n, b.y + b.h, SOFT, 1, [2, 5]); line(g, b.x, b.y + b.h * i / n, b.x + b.w, b.y + b.h * i / n, SOFT, 1, [2, 5]) } return b },
   steps(g, W, H, I, o) {
     const b = fit(I, W, H, o.fit), N = stepsOf(I), n = o.n ?? (o.t == null ? Math.ceil(N * .55) : stepAt(o.t, N)), k = Math.min(n, N)

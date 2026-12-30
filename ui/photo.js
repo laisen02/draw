@@ -9,7 +9,7 @@ import { picOf } from '../pics/index.js'
 import { tile } from './wall.js'
 import { stale } from './app.js'
 import { over } from '../shared/back.js'
-const LV = [['shape', '外形'], ['few', '几笔'], ['full', '完整'], ['shade', '影子']], NONET = '没有网。第一次要先下载一点东西，连上网再选一次。以后就不用了。', NOPIC = '这张打不开。iPhone 的照片要先存成 JPG。'
+const LV = [['shape', '外形'], ['few', '几笔'], ['full', '完整'], ['shade', '影子']], NONET = '没有网。第一次要先下载一点东西，连上网再选一次。以后就不用了。', NOPIC = MOUSE ? '这张打不开。iPhone 的照片要先存成 JPG。' : '这张照片打不开，换一张。'
 let root = null, at = 'home', src = null, got = null, left = null, busy = 0, away = false          // left：按了后退、还没留下的那一张；busy：正在变第几次，旧的那次回来就不算；away：主人在看别的地方
 const cur = () => got && got[got.v]
 // 代码没拿到（没有网）：有的浏览器会一直记着「拿不到」，所以下次换一个网址再拿
@@ -32,8 +32,8 @@ export const again = () => { if (!src) home() }
 
 function home(msg = '') {
   at = 'home'; deep(); const M = store.st.my.map(p => picOf('my/' + p.id)).filter(Boolean), keep = left && el('p', 'note', '刚才那张还没留下。', btn('接着看它', () => { ({ src, got } = left); left = null; result() }, 'alt')); if (keep) keep.lastChild.style.marginLeft = '10px'
-  root.replaceChildren(el('h1', '', '照片和截图，变成线'), el('p', 'lead', '你的杯子、你的猫、窗外的树；喜欢的漫画、动画，截一张也行。变好了，就和墙上的图一样，想怎么画都行，还能换画风。'), cups(true), el('div', 'acts', btn(MOUSE ? '选一张照片' : '拍一张，或选一张', pick, 'main')), el('p', 'note tell', msg), keep || '', el('p', 'note', '照片和截图只在这台设备里变，不上传。第一次要先下载大概 11 MB。'))
-  if (M.length) root.append(el('section', 'rel', el('h2', '', '变过的'), el('div', 'row wrap', ...M.map(p => tile(p, M.map(x => x.key))))))
+  root.replaceChildren(el('h1', '', '照片和截图，变成线'), el('p', 'lead', '你的杯子、你的猫、窗外的树；喜欢的漫画、动画，截一张也行。变好了，就和「看图」里的图一样，想怎么画都行，还能换画风。'), cups(true), el('div', 'acts', btn(MOUSE ? '选一张照片' : '拍一张，或选一张', pick, 'main')), el('p', 'note tell', msg), keep || '', el('p', 'note', '照片和截图就在这台设备里变，别人看不到。第一次要先下载大概 11 MB。'))
+  if (M.length) root.append(el('section', 'rel', el('h2', '', '照片变的'), el('div', 'row wrap', ...M.map(p => tile(p, M.map(x => x.key))))))
   import('../shared/photo.js').catch(() => {})
 }
 async function pick() {

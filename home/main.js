@@ -325,7 +325,7 @@ function askOpen(o) {
 }
 let writing = false
 async function wrote(o) {
-  if (mode !== 'road' || writing) return; writing = true; const it = itemOf(o.key), last1 = S.works.at(-1), late = Date.now() - o.at > 3 * 36e5, w = { id: book.uid(), v: 1, at: Math.max(o.at, (last1?.at || 0) + 1), way: it.way, item: it.id, step: it.step || '', state: o.st || it.state || '', how: 'none', shape: 'thing', ink: null, thing: null, self: null, size: null, inkAt: null, oldAt: null, foot: 1, say: '', own: o.own || null, photo: null, extra: {} }
+  if (mode !== 'road' || writing) return; writing = true; const it = itemOf(o.key), last1 = S.works.at(-1), late = Date.now() - o.at > 3 * 36e5, w = { id: book.uid(), v: 1, upd: Date.now(), at: Math.max(o.at, (last1?.at || 0) + 1), way: it.way, item: it.id, step: it.step || '', state: o.st || it.state || '', how: 'none', shape: 'thing', ink: null, thing: null, self: null, size: null, inkAt: null, oldAt: null, foot: 1, say: '', own: o.own || null, photo: null, extra: {} }
   try { await book.put(w) } catch (e) { writing = false; console.warn('wrote', e?.message); put(goEl, book.full(e) ? '满了，没存上。腾一点地方再按。' : '没存上，再按一次。'); return }
   S.works = await book.list().catch(() => S.works); writing = false; await arrive(w.id, true); if (late) { await wait(1600); if (mode === 'rest') come() }       // 隔了一阵才说的：说完了，今天的那位就走过来
 }

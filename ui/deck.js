@@ -8,7 +8,7 @@ import { tile } from './wall.js'
 
 export function openDeck({ pics, L }) {
   const root = el('div', 'cards'), pile = el('div', 'pile'), say = el('p', 'line'), bar = el('div', 'dock'); let list = [], i = 0, kept = [], turn = 0, busy = false
-  const no = btn('下一张', () => fly(-1)), yes = btn('想画', () => fly(1), 'main'), open = btn('现在就画它', () => see()); bar.append(no, open, yes); root.append(pile, say, bar)
+  const no = btn('下一张', () => fly(-1)), yes = btn('先留着', () => fly(1), 'main'), open = btn('现在就画它', () => see()); bar.append(no, open, yes); root.append(pile, say, bar)
   page(root, { name: 'deck', title: el('span', 'name', '一张一张翻'), keys: e => { if (e.key === 'ArrowRight') { fly(1); return true } if (e.key === 'ArrowLeft') { fly(-1); return true } if (e.key === 'Enter' && list[i]) { see(); return true } return false } })
   const see = async () => (await import('./pic.js')).openPic(list[i].key, { list: [list[i].key] })
   function deal() { const o = sug.order({ pics, L, seen: store.st.seen, seed: Date.now() / 6e4 + turn++ * 97 | 0 }).filter(p => !store.isKept(p.key)); list = o.slice(0, 10); i = 0; kept = []; bar.hidden = false; put() }

@@ -3,7 +3,7 @@
 import { hash, rnd } from './kit.js'
 const T = (k, n, o = {}) => ({ k, n, q: [], ...o, ...(typeof o.q === 'string' ? { q: o.q.split(' ') } : {}) }), A = (k, n, q = '', no = null, o = {}) => T(k, n, { q, no, a: 1, ...o })
 export const THINGS = [
-  A('猫头鹰', /猫头鹰/, 'owl 夜猫子'), A('猫', /猫/, '猫咪 小猫 喵 喵星人 cat cats kitten', /猫头鹰|熊猫/g), A('狗', /狗|犬/, '狗狗 小狗 犬 小犬 汪 dog dogs puppy', /天狗|鬣狗/g), A('兔子', /兔/, '兔 小兔 小兔子 兔兔 rabbit bunny'),
+  A('猫头鹰', /猫头鹰/, 'owl 夜猫子'), A('猫', /猫/, '猫咪 小猫 喵 喵星人 cat cats kitten', /猫头鹰|熊猫|猫嘴/g), A('狗', /狗|犬/, '狗狗 小狗 犬 小犬 汪 dog dogs puppy', /天狗|鬣狗/g), A('兔子', /兔/, '兔 小兔 小兔子 兔兔 rabbit bunny'),
   A('河马', /河马/, 'hippo'), A('斑马', /斑马/), A('海马', /海马/), A('马', /马/, '马儿 小马 骑马 horse pony', /河马|斑马|海马|马车|马蹄莲|马戏|罗马|木马|马克杯|马术/g), A('犀牛', /犀牛/, 'rhino'), A('蜗牛', /蜗牛/, 'snail'), A('牛', /牛/, '奶牛 水牛 黄牛 小牛 cow bull ox', /犀牛|蜗牛|天牛|牛仔|牵牛|斗牛犬/g), A('猪', /猪/, '小猪 猪猪 pig', /豪猪|猪鱼/g), A('羊', /羊/, '绵羊 山羊 小羊 sheep goat lamb', /羚羊|羊齿|羊驼|山羊角|长羊腿/g),
   A('大象', /象/, '象 小象 elephant', /海象|印象|对象|形象/g), A('狮子', /狮/, '狮 lion', /海狮|狮鹫/g), A('老虎', /虎/, '虎 tiger', /壁虎|蜂虎/g), A('猎豹', /豹/, '豹子 豹'), A('熊', /熊/, '小熊 熊熊 bear', /熊猫|熊蜂/g), A('猴子', /猴|猩猩|猿/, '猴 猩猩 猿 monkey ape'), A('松鼠', /松鼠/, 'squirrel'), A('袋鼠', /袋鼠/, 'kangaroo'), A('老鼠', /鼠/, '鼠 小老鼠 耗子 mouse rat', /松鼠|袋鼠|鼹鼠|跳鼠|睡鼠|豚鼠|囊鼠|丝鼠/g), A('长颈鹿', /长颈鹿/, 'giraffe'), A('鹿', /鹿/, '小鹿 deer', /长颈鹿/g), A('狐狸', /狐/, '狐 fox', /狐猴/g), A('骆驼', /骆驼/, 'camel'), A('刺猬', /刺猬|针鼹|豪猪/, 'hedgehog'), A('乌龟', /龟/, '龟 海龟 turtle tortoise', /龟壳/g), A('蛇', /蛇/, 'snake', /四脚蛇/g), A('青蛙', /蛙|蛤蟆|蟾/, '蛙 蛤蟆 癞蛤蟆 frog toad'), A('鳄鱼', /鳄/, 'crocodile alligator'), A('恐龙', /恐龙/, 'dinosaur'), A('龙', /龙/, '小龙 dragon', /恐龙|龙虾|变色龙|水龙头|独角仙/g),
   A('鸡', /鸡/, '小鸡 母鸡 公鸡 chicken hen rooster', /珍珠鸡|鸡蛋|鸡笼/g), A('鸭子', /鸭|鸳鸯/, '鸭 小鸭 小鸭子 duck', /鸭嘴兽|鸭舌帽/g), A('企鹅', /企鹅/, 'penguin'), A('鹅', /鹅|大雁/, '大鹅 天鹅 雁 goose swan', /企鹅/g), A('鹤', /鹤/, '仙鹤 crane'), A('老鹰', /鹰/, '鹰 eagle hawk', /猫头鹰/g), A('鹦鹉', /鹦鹉/, 'parrot', /鹦鹉螺/g), A('孔雀', /孔雀/, 'peacock'), A('鸽子', /鸽/, '鸽 pigeon dove'), A('乌鸦', /鸦/, '鸦 crow raven'), A('鸵鸟', /鸵/, 'ostrich'), A('鸟', /鸟|雀|鹭|鸥|燕|鹬|鹃|鹳|鹈鹕|鸬鹚|嘴鸟|鹌鹑/, '小鸟 鸟儿 麻雀 bird birds', /孔雀|鸵鸟|鸟窝/g, { t: ['鸟'] }),
@@ -40,6 +40,15 @@ export function named(raw, FAMS, STYLES) {
 export const famous = (raw, L, today = new Date().toLocaleDateString('sv')) => { const q = norm(raw), W = ' ' + raw.trim().toLowerCase() + ' '; return q.length < 2 ? null : L.find(x => !(x.until && today >= x.until) && x.w.some(w => { const l = w.toLowerCase(), v = norm(l); return q === v || (/[a-z]/.test(v) ? v.length > 2 && W.includes(' ' + l + ' ') : v.length > 2 && q.includes(v) || q.length > 2 && v.includes(q)) })) || null }
 // 打的是我们有的（乐高 → 积木的专利图，三国 → 京剧脸谱）；或者能放、可是还没有的（敦煌）。整句对得上，或者三个字以上的名字包在里面
 export const known = (raw, L) => { const q = norm(raw); return q.length < 2 ? null : L.find(x => x.w.some(w => norm(w) === q)) || L.find(x => x.w.some(w => norm(w).length > 2 && q.includes(norm(w)))) || null }
+// 「十分钟的脸」「半小时」「很快」：时间先拿出来当筛子，剩下的字再去找。返回 { lo, hi, say, rest }
+const NUM = { 一: 1, 两: 2, 二: 2, 三: 3, 四: 4, 五: 5, 六: 6, 八: 8, 十: 10, 十五: 15, 二十: 20, 二十五: 25, 三十: 30, 四十: 40, 五十: 50 }
+export function timeIn(raw) {
+  const q = raw.trim(), cut = m => q.replace(m[0], ' ').replace(/(就能|能|可以)?画(得)?完的?|左右|以内|之内|大概|大约|\s+/g, ' ').trim().replace(/^的|的$/g, '').trim(); let m
+  if ((m = q.match(/半个?(小时|钟头)/))) return { lo: 18, hi: 40, say: '半小时', rest: cut(m) }; if ((m = q.match(/[一两二三]个?(小时|钟头)|一(个)?下午|慢慢画/))) return { lo: 28, hi: 999, say: '要画半小时以上的。', whole: 1, rest: cut(m) }
+  if ((m = q.match(/(\d{1,2}|二十五|十五|二十|三十|四十|五十|[一两二三四五六八十])\s*分钟?/))) { const n = +m[1] || NUM[m[1]]; if (n) return { lo: n >= 15 ? n * .55 : 0, hi: Math.max(3, n * 1.2), say: '大概' + (n >= 15 ? m[1] + '分钟' : m[1] + '分钟以内'), rest: cut(m) } }
+  if ((m = q.match(/几分钟|很快|快一点|快点|一会儿就/))) return { lo: 0, hi: 7, say: '几分钟', rest: cut(m) }; if ((m = q.match(/简单的?|容易的?|好画的?|不难的?/))) return { lo: 0, hi: 10, easy: 1, say: '简单的', rest: cut(m) }
+  return null
+}
 // 认不认得：打的字里有没有一样是认得的东西。没有的话，一个字一个字去凑（「高达」凑出「高帽子先生」）只会让人觉得听不懂话
 export const knows = raw => words(raw.trim().toLowerCase())[0].length > 0
 export const exact = (raw, FAMS, STYLES) => { const q = norm(raw); return q.length > 1 && [...FAMS, ...STYLES].some(x => norm(x.n) === q || x.aka?.some(a => norm(a) === q)) }

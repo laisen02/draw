@@ -11,15 +11,18 @@ const WEIGHT = { done: 3, keep: 1.8, like: 1.3, start: 1, open: .3, skip: -.45 }
 // 一张图身上的标签：画什么、什么感觉、多难；还有是什么东西（@猫）、谁画的（#塔文拉特）、哪种画风（%shonen）
 const STY = new Map(Object.entries(OF).flatMap(([s, L]) => L.split(' ').map(k => [k, s])))          // 哪张图是哪种画风
 const FAMOF = new Map(STYLES.map(s => [s.id, s.fam])), FACE = new Set(STYLES.map(s => s.face))          // FACE：每种画风当封面的那一张，最认得出来
-const memo = new WeakMap(), tagsOf = p => { let t = memo.get(p); if (!t) { const x = thingOf(p); memo.set(p, t = [...p.t, ...p.f, 'd' + p.d, ...(x ? ['@' + x.k] : []), ...(p.mine ? [] : ['#' + whoOf(p, SRC)]), ...(STY.has(p.key) ? ['%' + STY.get(p.key)] : [])]) } return t }
-export function taste(sig, picOf, pics, now = Date.now(), nots = {}) {
+const memo = new WeakMap(), tagsOf = p => { let t = memo.get(p); if (!t) { const x = thingOf(p); memo.set(p, t = [...p.t, ...p.f, 'd' + p.d, ...(x ? ['@' + x.k] : []), ...(p.mine ? [] : ['#' + whoOf(p, SRC)]), ...(STY.has(p.key) ? ['%' + STY.get(p.key), '&' + FAMOF.get(STY.get(p.key))] : [])]) } return t }
+export function taste(sig, picOf, pics, now = Date.now(), nots = {}, want = {}) {          // want：主人自己说想多看的（'&jp' 日漫）
   const T = {}, W = {}, F = {}; let plus = 0; for (const p of pics) for (const t of tagsOf(p)) F[t] = (F[t] || 0) + 1 / pics.length
   for (const s of sig) { if (s.k?.[0] === '%') { if (s.t === 'keep') { const v = 4 * .5 ** ((now - s.at) / (90 * DAY)); T[s.k] = (T[s.k] || 0) + v; plus += v * .5 } continue }          // 留着一种画风（%shonen）
-    const p = picOf(s.k), v = (WEIGHT[s.t] || 0) * .5 ** ((now - s.at) / (45 * DAY)); if (!p || !v) continue; if (v > 0) plus += v; for (const t of tagsOf(p)) T[t] = (T[t] || 0) + v; if (s.w && v > 0) W[s.w] = (W[s.w] || 0) + v }
+    const p = picOf(s.k), v = (WEIGHT[s.t] || 0) * (s.from === 'today' ? .34 : s.from === 'learn' ? 0 : 1) * .5 ** ((now - s.at) / (45 * DAY)); if (!p || !v) continue; if (v > 0) plus += v; for (const t of tagsOf(p)) T[t] = (T[t] || 0) + v; if (s.w && v > 0) W[s.w] = (W[s.w] || 0) + v }
   const lift = {}; for (const t in F) lift[t] = now - (nots[t] || 0) < 90 * DAY ? 0 : ((T[t] || 0) - plus * F[t]) / (plus * F[t] + 3)          // 墙上本来就多的，不算喜欢
-  return { lift, W, plus, touched: new Set(Object.keys(T).filter(t => T[t] > 0)) }
+  for (const t in want) if (want[t] > 0) lift[t] = Math.max(0, lift[t] || 0) + .8
+  return { lift, W, plus, want: new Set(Object.keys(want).filter(t => want[t] > 0)), touched: new Set(Object.keys(T).filter(t => T[t] > 0)) }
 }
-const likes = (p, L) => { let s = 0, n = 0, own = 0; const cap = t => Math.max(-1, Math.min(1.6, L.lift[t] || 0)); for (const t of tagsOf(p)) if (t[0] === '@') own += Math.max(0, cap(t)) * .3; else if (t[0] === '#') own += Math.max(0, cap(t)) * .16; else if (t[0] === '%') own += Math.max(0, cap(t)) * .24; else if (!/^d\d/.test(t)) { s += cap(t); n++ } return (n ? s / n : 0) + own + (L.lift['d' + p.d] || 0) * .3 }
+export const likesOf = (p, L) => likes(p, L)
+const soft = v => v > 0 ? Math.log2(1 + v) : Math.max(-1, v)          // 喜欢得越多加得越慢，可是不封顶。以前封在 1.6：画到第十四天就不会再更像主人了（docs/research/26）
+const likes = (p, L) => { let s = 0, n = 0, own = 0; const cap = t => soft(L.lift[t] || 0); for (const t of tagsOf(p)) if (t[0] === '@') own += Math.max(0, cap(t)) * .3; else if (t[0] === '#') own += Math.max(0, cap(t)) * .3; else if (t[0] === '%') own += Math.max(0, cap(t)) * .4; else if (t[0] === '&') own += Math.max(-.5, cap(t)) * .5; else if (!/^d\d/.test(t)) { s += cap(t); n++ } return (n ? s / n : 0) + own + (L.lift['d' + p.d] || 0) * .3 }
 
 // ———— 墙的顺序：从没露过面的先出来，见过的要两三个星期才慢慢回来（喜欢的早一点） ————
 // 每三张里至少一张是没见过的；认识主人以后，每五张里还有一张和平常喜欢的不一样；挨着的几张不要一个样。用 tools/test/ui/days.mjs 模拟过一个月
@@ -31,7 +34,7 @@ export function order({ pics, L, seen = {}, drawn = new Set(), seed = 1, now = D
     for (; at < Q.length; at++) { const x = Q[at]; if (x.used) continue; if (++n > 46) break; const { p } = x; let s = x.v; near.forEach((q, j) => { const w = (j + 1) / near.length; if (q.set === p.set) s -= .28 * w; if (q.src === p.src) s -= .12 * w; if (q.t[0] === p.t[0]) s -= .42 * w; if (q.f[0] === p.f[0]) s -= .2 * w; if (Math.abs(q.w / q.h - p.w / p.h) < .1) s -= .06 }); if (s > bs) { bs = s; best = x } } return best
   }
   // 前四屏：几堆画风轮着来（日漫、美漫、绘本、东方……），不然人数少的一堆会淹在老书插图里。常挑哪一堆，那一堆就多来几次
-  const G = new Map(), fam = p => FAMOF.get(STY.get(p.key)) || '', cnt = {}; for (const x of S) { const f = fam(x.p); if (!G.has(f)) G.set(f, { rest: [], fresh: [], w: 1 + 1.6 * Math.max(0, ...STYLES.filter(s => s.fam === f).map(s => Math.min(1.5, L.lift['%' + s.id] || 0))) }); const g = G.get(f); if (x.rest) g.rest.push(x); if (x.fresh) g.fresh.push(x) }
+  const G = new Map(), fam = p => FAMOF.get(STY.get(p.key)) || '', cnt = {}; for (const x of S) { const f = fam(x.p); if (!G.has(f)) G.set(f, { rest: [], fresh: [], w: 1 + 1.6 * Math.max(0, ...STYLES.filter(s => s.fam === f).map(s => soft(L.lift['%' + s.id] || 0)), soft(L.lift['&' + f] || 0)) }); const g = G.get(f); if (x.rest) g.rest.push(x); if (x.fresh) g.fresh.push(x) }
   for (const g of G.values()) g.w *= Math.max(.3, Math.min(1, g.fresh.length / 40))          // 没见过的不多了的那一堆，少来几次，不要一直重复
   const turn = fresh => { const T = [...G].map(([f, g]) => [((cnt[f] || 0) + .35 + r() * .5) / g.w, f, fresh ? g.fresh : g.rest]).sort((a, b) => a[0] - b[0]); for (const [, f, Q] of T) { const x = from(Q); if (x) { cnt[f] = (cnt[f] || 0) + 1; return x } } return null }
   const R = S.filter(x => x.rest)          // 前三屏只放一个星期没见过的：全部看过一遍以后，也不会每天打开都是昨天那几张
@@ -77,7 +80,7 @@ export function sames(pics) {                 // 同一样东西，几个人画�
   return [...by].filter(([, g]) => g.size >= 3).map(([x, g]) => ({ kind: 'same', id: 'same:' + x.k, title: (SAME[x.k] || '同样是' + x.k) + '，几个人画', groups: [...g.values()] }))
 }
 // 「都是卢茨画的」「都是《滑稽梦》里的」「都是东北俊子」。漫画里的角色不是画的人；一本书里的，说书；外文名字前后空一格
-const ROLE = /^(东北俊子|初音未来|镜音铃|镜音连)$/, NOBODY = /^没有署名/
+const ROLE = /^(Unity 酱|东北俊子|初音未来|镜音铃|镜音连)$/, NOBODY = /^没有署名/
 export const by_ = who => { if (ROLE.test(who) || /插图$|图案$/.test(who)) return who; if (NOBODY.test(who)) return '没有署名的'; if (who === '画专利图的人') return '专利图'; const b = who.match(/^(《[^》]+》)(的画家|的画工)?$/) || who.match(/^(.+书)里的画家$/); if (b) return b[1] + '里的'; if (/公司$/.test(who)) return who + '书里的'; if (/编$/.test(who)) return who + '的书里的'; return (/^[A-Za-z]/.test(who) ? ' ' : '') + who + (/[A-Za-z0-9.]$/.test(who) ? ' ' : '') + '画的' }
 export const single = who => /画的$/.test(by_(who)) && !/纹身师|全世界|老师|学生|工人|画工|画专利图/.test(who)          // 真的是一个人（「你好像喜欢谁画的」只说得出一个人）
 export const mates = who => NOBODY.test(who) ? '' : '也是' + by_(who)          // 没有署名的，不知道是不是同一个人：不说

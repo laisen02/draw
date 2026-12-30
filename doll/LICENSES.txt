@@ -1,0 +1,16 @@
+小人（三个都改过：去掉颜色、贴图、法线图和头发的骨头，合并、量化，只留画线要用的形状）
+
+a.doll  VRM1_Constraint_Twist_Sample
+  (c) 2022 pixiv Inc.  VRM Public License 1.0  https://vrm.dev/licenses/1.0/
+  License settings kept from the original file: avatarPermission everyone, commercialUsage corporation, creditNotation unnecessary, allowRedistribution true, modification allowModificationRedistribution, allowAntisocialOrHateUsage false.
+  https://github.com/vrm-c/vrm-specification/tree/master/samples/VRM1_Constraint_Twist_Sample
+
+b.doll  桜田 史利矢 (Sakurada Fumiriya)  VRoid プロジェクト (pixiv Inc.)
+  License link inside the original file: redistribution allow, alterations allow, corporate use allow, attribution not required
+  https://hub.vroid.com/license?allowed_to_use_user=everyone&characterization_allowed_user=everyone&corporate_commercial_use=allow&credit=unnecessary&modification=allow&personal_commercial_use=profit&redistribution=allow&sexual_expression=allow&version=1&violent_expression=allow
+  Listed as CC0 at https://opengameart.org/content/vroid-studio-cc0-models
+
+c.doll  HairSample_Female  VRoid プロジェクト (pixiv Inc.)
+  licenseName inside the original file: CC0  https://creativecommons.org/publicdomain/zero/1.0/
+
+程序：自己写的，没有用别的库。

@@ -3,7 +3,7 @@
 //   有 h   = 从那条线来的：直接开始画，画好了交回去
 //   有 h 没有 i = 主人想自己挑：照样品那样，先让他挑
 //   有 re  = 早就画在本子里了，现在补拍：直接到“拍下来”那一步，keep() 会换掉原来那一条
-import { put, get, all, list, uid, full, meta, toPNG, toJPG, fromPNG, fit } from './book.js'
+import { put, get, all, list, uid, stamp, full, meta, toPNG, toJPG, fromPNG, fit } from './book.js'
 import { keyOf, read, write, drop } from './draft.js'
 import { depth } from './back.js'
 const Q = new URLSearchParams(location.search)
@@ -37,7 +37,7 @@ let pending = null, turned = false
 export function keep(o) { const p = save(o); pending = p; p.catch(() => {}).then(() => { if (pending === p) pending = null }); return p }
 async function save({ way, item: i = item, step: s = step, how = 'photo', ink = null, thing = null, self = null, inkAt = null, oldAt = null, foot = 1, shape = 'thing', say = '', photo = null, extra = {} }) {
   const T = thing && fit(thing, 1000), was = redo ? await get(redo).catch(() => null) : null, last = was ? null : (await list().catch(() => [])).pop()
-  const w = { id: was?.id || uid(), v: 1, upd: Date.now(), at: was?.at || Math.max(Date.now(), (last?.at || 0) + 1), way, item: i, step: s, state: state || was?.state || '', how, shape, ink: await png(ink, 1400), thing: T && await toPNG(T), size: T ? [T.width, T.height] : null, self: await png(self, 900), inkAt, oldAt, foot, say, own: ownId || was?.own || null, photo: await jpg(photo).catch(() => null), extra }
+  const w = { id: was?.id || uid(), v: 1, upd: Date.now(), at: was?.at || stamp(last), way, item: i, step: s, state: state || was?.state || '', how, shape, ink: await png(ink, 1400), thing: T && await toPNG(T), size: T ? [T.width, T.height] : null, self: await png(self, 900), inkAt, oldAt, foot, say, own: ownId || was?.own || null, photo: await jpg(photo).catch(() => null), extra }
   try { await put(w) } catch (e) { if (!w.photo) throw e; await put({ ...w, photo: null }) }                 // 满了：先保住画，照片不要了
   meta.set('open', null).catch(() => {})          // 存好了：那条线下次不用再问「上次这位，画在本子里了吗？」
   ss.set('ddx-new', w.id); ss.set('ddx-went', way + '/' + i); ss.set('ddx-own', w.own); turned = !!extra?.flip; ss.set('ddx-saved', JSON.stringify({ u: location.search, id: w.id })); draft.clear(); return w.id

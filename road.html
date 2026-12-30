@@ -2,6 +2,9 @@
 <html lang="zh-Hans">
 <head>
 <meta charset="utf-8">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self' blob: data:; connect-src 'self' blob: data: https://api.github.com; script-src 'self' 'unsafe-inline' 'wasm-unsafe-eval' blob:; worker-src 'self' blob:; style-src 'self' 'unsafe-inline'">
+<meta name="referrer" content="no-referrer">
+<meta name="robots" content="noindex, nofollow">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <title>一条长线</title>
 <meta name="theme-color" content="#f4f6f3">
@@ -21,7 +24,7 @@
 <main id="app" data-mode="wait">
   <canvas id="stage" tabindex="0" role="application" aria-label="一条线。左边是你画过的，右边是等你画的那一位。左右键往前往后，回车画这个。"></canvas>
   <button id="me" class="tiny" type="button">我的画</button>
-  <a id="wall" class="tiny" href="./">看图</a>
+  <a id="wall" class="tiny" href="./">回去</a>
   <button id="when" class="tiny" type="button">什么时候画什么</button>
   <section id="ground">
     <p id="tag"></p>

@@ -19,6 +19,10 @@ export function crop(i) {
 const one = i => { const p = picOf(i.k); if (!p) return null; const b = btn('', async () => (await import('./pic.js')).openPic(i.k, { way: 'piece', opt: { cut: { x: i.x, y: i.y, w: i.w, h: i.h }, moved: true, tip: i.say } }), 'crop'); b.append(crop(i), el('span', '', i.say), signOf(p) ? signed(signOf(p)) : el('i', '', SRC[p.src]?.who || '')); return b }
 export const crops = L => el('div', 'row', ...L.map(one))
 export function cards() { if (!HOW.length) return null; return roll(el('div', 'grid slide', ...HOW.map(h => { const b = btn('', () => openHow(h.id), 'verb how-card'); b.append(crop(h.items[0]), signed(signOf(picOf(h.items[0].k))), el('b', '', h.n), el('i', '', h.l)); return b }))) }
+// 「学画 → 按东西查」：一堆一堆分好，每堆一排
+const SHELF = [['漫画的', 'meye mhair expr mhand chibi manpu speed'], ['人', 'face eye hair hand pose cloth robe shoe mask puff'], ['动物', 'fur feather scale'], ['外面的', 'tree leaf leafdots grass water rock smoke far'], ['手边的东西', 'round shine wood stone roof robot'], ['黑和花样', 'dark black pattern tangle']]
+const card = h => { const b = btn('', () => openHow(h.id), 'verb how-card'); b.append(crop(h.items[0]), signed(signOf(picOf(h.items[0].k))), el('b', '', h.n), el('i', '', h.l)); return b }
+export const shelves = () => el('div', '', ...SHELF.map(([n, ids]) => { const L = ids.split(' ').map(i => HOW.find(h => h.id === i)).filter(Boolean); return L.length ? el('section', 'group', el('h2', '', n), roll(el('div', 'row hows1', ...L.map(card)))) : '' }))
 export function openHow(id) {
   const h = HOW.find(h => h.id === id); if (!h) return; page(el('div', 'way1', el('h1', '', h.n), el('p', 'say', h.l), el('p', 'note', '点一块，就照着画那一小块。画在本子边上，一张银行卡那么大就够。'), el('div', 'hows', ...h.items.map(one)), h.me ? el('section', 'rel', el('h2', '', '不看图，自己试'), el('p', 'say', h.me)) : ''), { name: 'howp' })
 }

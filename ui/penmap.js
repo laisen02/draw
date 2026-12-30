@@ -31,6 +31,6 @@ export function openPen(id) {
   // 没有例图的（寄一张小画、画出来的字……），墙上那几张提到最前面
   const wall = P.length ? roll(el('div', 'row', ...P.map(p => tile(p, k)))) : ''
   page(el('div', 'way1 penp-in', el('h1', '', x.n), el('p', 'say', x.l), el('div', 'pen-top', el('div', 'pen-pic', plan(x.id) || shots || wall), el('div', '', el('section', 'rel', el('h2', '', '这样做'), el('ol', 'pens', ...x.how.map(t => el('li', '', t))), el('p', 'note', '第一次' + roughly(x.m)), x.id === 'copybig' ? el('div', 'acts', btn('放一张截图进来', () => { closeAll(); go('photo', { tap: true }) }, 'main')) : ''), x.why || x.tip || x.who ? el('section', 'rel', x.why ? el('h2', '', '为什么圆珠笔合适') : '', x.why ? el('p', '', x.why) : '', x.tip ? el('p', 'note', x.tip) : '', x.who ? el('p', 'note', x.who) : '') : '')),
-    W.length ? el('section', 'rel', el('h2', '', '用墙上的图试'), el('div', 'acts', ...W.map((w, i) => btn(w.n, async () => (await import('./ways.js')).openWay(w.id), i ? '' : 'main')))) : '', (shots || PLAN[x.id]) && wall ? el('section', 'rel', el('h2', '', '墙上这几张，可以看看'), wall) : '',
+    W.length ? el('section', 'rel', el('h2', '', '拿图来试'), el('div', 'acts', ...W.map((w, i) => btn(w.n, async () => (await import('./ways.js')).openWay(w.id), i ? '' : 'main')))) : '', (shots || PLAN[x.id]) && wall ? el('section', 'rel', el('h2', '', '这几张，可以看看'), wall) : '',
     el('section', 'rel', el('h2', '', '再看一样'), el('div', 'acts', btn(nx.n + '　›', () => openPen(nx.id), 'alt')))), { name: 'penp', title: el('span', 'name', '一支圆珠笔'), swap: true })
 }

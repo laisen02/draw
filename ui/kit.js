@@ -2,7 +2,9 @@
 // 小事记在这台设备里（上次挑的画风、拼到一半的那几样）。浏览器不让记就算了，不影响别的
 export const mem = (k, v) => { try { if (v === undefined) return JSON.parse(localStorage.getItem('ddx-' + k)); localStorage.setItem('ddx-' + k, JSON.stringify(v)) } catch { return null } }
 // 「我照着画的，能不能发出去、能不能卖？」一句话。看许可那一行里写着什么；拿不准的，请他先看那里的规定
-export const allow = l => !l ? '' : /NC|不能拿去卖|不赚钱|不拿去赚钱|NonCommercial/i.test(l) ? '照着画的可以发出去，写上作者的名字。不能拿去卖。' : /要等|在美国是公有领域|^美国公有领域|在美国发表/.test(l) ? '自己画着玩没有问题。要公开发，或者拿去卖，先看你那里的规定：有些国家还有版权。' : /BY-SA/.test(l) ? '照着画的可以发出去，写上作者的名字，也要让别人一样能用。' : /CC BY|写明作者|写清|写清楚/.test(l) ? '照着画的可以发出去，写上作者的名字。' : /专利|商标/.test(l) ? '照着画的可以发出去。要拿去卖，先想一下：样子和名字可能还是别家的商标。' : /公有领域|CC0|没有版权|自由使用/.test(l) ? '照着画的，怎么用都行。' : ''
+const may = l => !l ? '' : /zunko\.jp/.test(l) ? '照着画的可以发出去。不能拿去卖。' : /NC|不能拿去卖|不赚钱|不拿去赚钱|NonCommercial/i.test(l) ? '照着画的可以发出去，写上作者的名字。不能拿去卖。' : /要等|在美国是公有领域|^美国公有领域|在美国发表/.test(l) ? '自己画着玩没有问题。要公开发，或者拿去卖，先看你那里的规定：有些国家还有版权。' : /BY-SA/.test(l) ? '照着画的可以发出去，写上作者的名字，也要让别人一样能用。' : /CC BY|写明作者|写清|写清楚/.test(l) ? '照着画的可以发出去，写上作者的名字。' : /专利|商标/.test(l) ? '照着画的可以发出去。要拿去卖，先想一下：样子和名字可能还是别家的商标。' : /公有领域|CC0|没有版权|自由使用/.test(l) ? '照着画的，怎么用都行。' : ''
+// 规定要写落款的（来源里有 sign）：照抄那一行，不是「写上作者的名字」
+export const allow = (l, sign) => sign ? may(l).replace('写上作者的名字', '旁边照抄这一行：「' + sign.split('\n')[0] + '」') : may(l)
 // 许可写成点得开的：CC BY、CC BY-SA、CC BY-NC、CC BY-NC-SA、CC0。别的照原样写
 export const outlink = (t, u) => { const a = el('a', '', t); a.href = u; a.target = '_blank'; a.rel = 'noopener noreferrer'; return a }
 export function licence(s) {
