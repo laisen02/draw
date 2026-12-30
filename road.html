@@ -1,0 +1,39 @@
+<!doctype html>
+<html lang="zh-Hans">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>一条长线</title>
+<meta name="theme-color" content="#f4f6f3">
+<meta name="description" content="一条线，一支笔，一本本子。">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="icon" href="home/icon-192.png">
+<link rel="apple-touch-icon" href="home/icon-180.png">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="一条线">
+<link rel="preload" href="home/font/home.woff2" as="font" type="font/woff2" crossorigin>
+<style>@view-transition{navigation:auto}</style>
+<link rel="stylesheet" href="home/style.css">
+<script>try { sessionStorage.removeItem('ddx-home') } catch {} { const h = new Date().getHours(); if (h >= 22 || h < 5) document.documentElement.classList.add('night') }</script>
+</head>
+<body>
+<main id="app" data-mode="wait">
+  <canvas id="stage" tabindex="0" role="application" aria-label="一条线。左边是你画过的，右边是等你画的那一位。左右键往前往后，回车画这个。"></canvas>
+  <button id="me" class="tiny" type="button">我的画</button>
+  <a id="wall" class="tiny" href="./">看图</a>
+  <button id="when" class="tiny" type="button">什么时候画什么</button>
+  <section id="ground">
+    <p id="tag"></p>
+    <p id="say" aria-live="polite"></p>
+    <p id="go"></p>
+    <p id="size"></p>
+    <p id="note"></p>
+  </section>
+  <nav id="acts"></nav>
+  <div id="sheet" hidden></div>
+</main>
+<noscript>这一页要开 JavaScript 才能用。</noscript>
+<script type="module" src="home/main.js"></script>
+</body>
+</html>

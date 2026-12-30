@@ -1,0 +1,87 @@
+// 每位来客的尺寸、说的话、来源。
+// rh=在路上时的高度（以手机为准） foot=脚踩线的位置 z=near 走在线上 / mid 远处的小坡 / sky 天上 / book 只在长卷里
+// mins=近/中/远的分钟（估计的，没人试过） first/mid/far=站近、站中间、站远时说的话 by=走在你画的那个旁边时说的话
+// w/h 大图像素，rw 路上那版的宽，mw/mh 中间那版，fw/fh 远处那版，ow/oh 原图像素，rc 剪下的部分在原图里的位置
+// mk=[最高点 x, 最左点 y, 最右点 y, 脚 x]  flip=路上左右翻过  all=远处那版没有减笔画  mass=远处那版并成黑块的说明
+export const GUESTS = [
+  {"id":"baker","name":"端托盘的人","rh":290,"foot":0.985,"z":"near","mins":[25,12,5],"first":"先画托盘，再画他的肚子。","mid":"站到中间，围裙上的短线不画。","far":"站远了，不画眼睛。","by":"旁边端托盘的，画于 1912 年。","stroke":"钢笔线，一根一根很干净。","w":1858,"h":2260,"rw":429,"fw":266,"fh":324,"mw":528,"mh":642,"ow":831,"oh":1100,"rc":[0.0614,0.1303,0.7761,0.7129],"mk":[0.654,0.45,0.451,0.872],"src":{"title":"《看孩子的比尔》插图","artist":"威廉·希思·罗宾逊 W. Heath Robinson","artistYears":"1872–1944","year":"1912","tool":"钢笔、墨水","seen":"书里的印刷（不是原稿）","holder":"纽约公共图书馆藏书，Internet Archive 扫描","url":"https://archive.org/details/billminder00robi/page/n126/mode/1up","licence":"公有领域（作者 1944 年去世）","changed":"擦掉了图下面的英文字。"}},
+  {"id":"mouse","name":"老鼠","rh":30,"foot":0.97,"z":"near","mins":[5,4,2],"first":"先画背上那个半圆。","mid":"小一点，还是这几笔。","far":"再远就看不见了。","by":"旁边的老鼠，画于 1910 年。","stroke":"线是断的，眼睛会自己接上。","w":1100,"h":440,"rw":182,"fw":330,"fh":132,"mw":585,"mh":234,"ow":1100,"oh":658,"rc":[0.1566,0.2619,0.7116,0.4762],"mk":[0.428,0.59,0.282,0.302],"all":1,"src":{"title":"《新奥格斯堡图画课本》：一页老鼠","artist":"奥格斯堡 De Resco Leo Augsburg","artistYears":"1859 年生，卒年没查到","year":"1910","tool":"钢笔、墨水","seen":"书里的印刷","holder":"杨百翰大学图书馆藏书，Internet Archive 扫描","url":"https://archive.org/details/newaugsburgsdraw06augs/page/n79/mode/1up","licence":"美国公有领域（1910 年出版）；别的地区没有核实","changed":"从一页十几只里单独剪出来。"}},
+  {"id":"elephant","name":"大象","rh":190,"foot":0.97,"z":"near","mins":[12,7,3],"first":"先画最长的那条背。","mid":"小一点，还是这几笔。","far":"站远了，不画眼睛。","by":"旁边的大象，画于 1797 年。","stroke":"木版印的，边上会起毛。","w":1100,"h":1061,"rw":366,"fw":292,"fh":282,"ow":652,"oh":636,"rc":[0.1528,0.1566,0.6944,0.6868],"mk":[0.556,0.342,0.333,0.503],"src":{"title":"《鸟兽略画式》：大象","artist":"锹形蕙斋 Kuwagata Keisai","artistYears":"1764–1824","year":"1797","tool":"原稿用毛笔","seen":"木版印的书","holder":"大都会艺术博物馆 57655","url":"https://www.metmuseum.org/art/collection/search/57655","licence":"CC0","changed":"从整页里单独剪出来，淡彩也去掉了。"}},
+  {"id":"doctor","name":"被牵着走的人","rh":218,"foot":0.985,"z":"near","mins":[30,15,6],"first":"先画他弯下去的背。","mid":"站到中间，头发少画一半。","far":"站远了，链子还在。","by":"旁边被牵着的，画于 1912 年。","stroke":"钢笔线，一根一根很干净。","w":1611,"h":1154,"rw":548,"fw":386,"fh":276,"mw":632,"mh":453,"ow":1100,"oh":913,"rc":[0.158,0.1903,0.7181,0.6195],"mk":[0.558,0.498,0.931,0.719],"src":{"title":"《看孩子的比尔》插图","artist":"威廉·希思·罗宾逊 W. Heath Robinson","artistYears":"1872–1944","year":"1912","tool":"钢笔、墨水","seen":"书里的印刷（不是原稿）","holder":"纽约公共图书馆藏书，Internet Archive 扫描","url":"https://archive.org/details/billminder00robi/page/n139/mode/1up","licence":"公有领域（作者 1944 年去世）","changed":"擦掉了背后的树篱和画框。"}},
+  {"id":"tiger","name":"老虎的背影","rh":118,"foot":0.96,"z":"near","mins":[12,7,3],"first":"先画尾巴，尾巴最长。","mid":"小一点，花纹还在。","far":"站远了，花纹画三道就够。","by":"旁边的老虎，画于 1797 年。","stroke":"木版印的，边上会起毛。","w":1100,"h":759,"rw":308,"fw":339,"fh":234,"ow":678,"oh":532,"rc":[0.1528,0.1947,0.6944,0.6106],"mk":[0.277,0.435,0.24,0.253],"src":{"title":"《鸟兽略画式》：虎","artist":"锹形蕙斋 Kuwagata Keisai","artistYears":"1764–1824","year":"1797","tool":"原稿用毛笔","seen":"木版印的书","holder":"大都会艺术博物馆 57655","url":"https://www.metmuseum.org/art/collection/search/57655","licence":"CC0","changed":"从整页里单独剪出来，淡彩也去掉了。"}},
+  {"id":"snailtamer","name":"驯蜗牛的人","rh":300,"foot":0.985,"z":"near","mins":[30,15,6],"first":"先画蜗牛，再画那个人。","mid":"站到中间，壳上少绕几圈。","far":"站远了，壳上绕两圈就好。","by":"旁边的蜗牛，画于 1909 年。","stroke":"钢笔画得很快，线会叠起来。","w":1644,"h":1700,"rw":522,"fw":314,"fh":324,"mw":572,"mh":591,"ow":1100,"oh":970,"rc":[0.1564,0.0198,0.6872,0.8059],"mk":[0.829,0.931,0.407,0.308],"src":{"title":"《速写本》：驯蜗牛","artist":"海因里希·克莱 Heinrich Kley","artistYears":"1863–1945","year":"1909","tool":"钢笔、墨水","seen":"书里的印刷（不是原稿）","holder":"维基共享资源","url":"https://commons.wikimedia.org/wiki/File:Skizzenbuch_I_1909_pg._08b.jpg","licence":"公有领域（作者 1945 年去世）","changed":"擦掉了场地的线和左边的观众。"}},
+  {"id":"coblenz","name":"腿很长的人","rh":262,"foot":0.955,"z":"near","mins":[15,8,3],"first":"先画两条腿，别的都不急。","mid":"站到中间，格子只画几条。","far":"站远了，还是腿。","by":"","stroke":"裤子上的格子，是乱画的。","w":1814,"h":1042,"rw":821,"fw":470,"fh":270,"mw":700,"mh":402,"ow":1100,"oh":971,"rc":[0.0465,0.2169,0.87,0.5663],"mk":[0.486,0.944,0.855,0.026],"src":{"title":"《胡话书》插图","artist":"爱德华·利尔 Edward Lear","artistYears":"1812–1888","year":"1846 年起出版，这一本是 1870 年代印的","tool":"钢笔、墨水","seen":"木刻复制后印在书里的","holder":"纽约公共图书馆藏书，Internet Archive 扫描","url":"https://archive.org/details/bookofnonsense00lear/page/n81/mode/1up","licence":"公有领域","changed":"擦掉了地上的线和远处的小镇。"}},
+  {"id":"spotdog","name":"花狗","rh":150,"foot":0.975,"z":"near","mins":[25,12,5],"first":"先画背，再把黑的涂上。","mid":"黑的照涂，腿上的线少画。","far":"站远了，几块黑就够了。","by":"","stroke":"这是真的墨，黑里有深浅。","w":2314,"h":1704,"rw":367,"fw":375,"fh":276,"mw":628,"mh":462,"ow":1100,"oh":771,"rc":[0.1714,0.0975,0.7791,0.8181],"mk":[0.167,0.078,0.518,0.297],"src":{"title":"《猎犬》","artist":"约翰内斯·塔文拉特 Johannes Tavenraat","artistYears":"1809–1881","year":"1840–1880 年间","tool":"钢笔、墨水","seen":"原作的照片","holder":"荷兰国立博物馆 RP-T-2000-672","url":"https://id.rijksmuseum.nl/200752961","licence":"公有领域标记 1.0","changed":"擦掉了背后的田野、地平线和脚下的影子。"}},
+  {"id":"hathorse","name":"长着马身子的人","rh":214,"foot":0.985,"z":"near","mins":[30,15,6],"first":"先画帽子，脸可以不像。","mid":"站到中间，胡子少画一半。","far":"站远了，胡子涂成一块黑。","by":"旁边戴高帽的，画于 1912 年。","stroke":"胡子就是很多条短线。","w":912,"h":1500,"rw":234,"fw":200,"fh":330,"mw":400,"mh":657,"ow":801,"oh":1100,"rc":[0.2099,0.1528,0.5803,0.6944],"mk":[0.29,0.783,0.687,0.409],"src":{"title":"《看孩子的比尔》插图","artist":"威廉·希思·罗宾逊 W. Heath Robinson","artistYears":"1872–1944","year":"1912","tool":"钢笔、墨水","seen":"书里的印刷（不是原稿）","holder":"纽约公共图书馆藏书，Internet Archive 扫描","url":"https://archive.org/details/billminder00robi/page/n23/mode/1up","licence":"公有领域（作者 1944 年去世）","changed":"擦掉了脚下的树丛。"}},
+  {"id":"whale","name":"鲸鱼","rh":150,"foot":0.93,"z":"near","mins":[12,6,3],"first":"先画背，肚子留白。","mid":"小一点，肚子还是白的。","far":"站远了，就是一块黑。","by":"旁边的鲸鱼，画于 1797 年。","stroke":"黑的地方，是横着刷出来的。","w":1400,"h":840,"rw":468,"fw":350,"fh":210,"ow":1100,"oh":794,"rc":[0.1528,0.2115,0.6944,0.5769],"mk":[0.188,0.935,0.9,0.551],"mass":"背和尾巴并成一块黑，水只留几条。","src":{"title":"《鸟兽略画式》：鲸","artist":"锹形蕙斋 Kuwagata Keisai","artistYears":"1764–1824","year":"1797","tool":"原稿用毛笔","seen":"木版印的书","holder":"大都会艺术博物馆 57655","url":"https://www.metmuseum.org/art/collection/search/57655","licence":"CC0","changed":"从整页里单独剪出来，喷水的颜色加深了。"}},
+  {"id":"soldier","name":"帽子很大的兵","rh":246,"foot":0.965,"z":"near","mins":[40,20,8],"first":"先把帽子涂黑，别的慢慢来。","mid":"站到中间，身上的线少一半。","far":"站远了，就剩一顶帽子。","by":"旁边这顶帽子，画于 1912 年。","stroke":"帽子上全是短毛，一根一根。","w":1334,"h":2014,"rw":298,"fw":238,"fh":360,"mw":453,"mh":684,"ow":815,"oh":1100,"rc":[0.1735,0.1528,0.6204,0.6944],"mk":[0.542,0.598,0.964,0.66],"src":{"title":"《看孩子的比尔》插图","artist":"威廉·希思·罗宾逊 W. Heath Robinson","artistYears":"1872–1944","year":"1912","tool":"钢笔、墨水","seen":"书里的印刷（不是原稿）","holder":"纽约公共图书馆藏书，Internet Archive 扫描","url":"https://archive.org/details/billminder00robi/page/n208/mode/1up","licence":"公有领域（作者 1944 年去世）","changed":"擦掉了图下面的英文字。"}},
+  {"id":"poodle","name":"站起来的狗","rh":128,"foot":0.985,"z":"near","mins":[12,7,3],"first":"不用画边，只画毛。","mid":"站到中间，毛少画几根。","far":"站远了，毛画短一点。","by":"旁边站着的狗，画于 1875 年前后。","stroke":"没有边线，只有毛。","w":1212,"h":1400,"rw":199,"fw":270,"fh":312,"mw":530,"mh":612,"ow":998,"oh":1100,"rc":[0.1685,0.1528,0.6631,0.6944],"mk":[0.393,0.222,0.977,0.946],"src":{"title":"跳舞的狗（书里叫“Diagram”）","artist":"伦道夫·凯迪克 Randolph Caldecott","artistYears":"1846–1886","year":"1875 年前后，1886 年印在书里","tool":"钢笔、墨水","seen":"书里的印刷（不是原稿）","holder":"加州大学图书馆藏书，Internet Archive 扫描","url":"https://archive.org/details/randolphcaldecot00blacrich/page/n148/mode/1up","licence":"公有领域","changed":"擦掉了脚下的影子。"}},
+  {"id":"owl","name":"猫头鹰","rh":92,"foot":0.95,"z":"near","mins":[12,7,3],"first":"先画两只眼睛，再围一圈。","mid":"小一点，羽毛还在。","far":"站远了，羽毛点几下就好。","by":"旁边的猫头鹰，画于 1797 年。","stroke":"木版印的，边上会起毛。","w":561,"h":760,"rw":165,"fw":204,"fh":276,"ow":378,"oh":462,"rc":[0.1867,0.1528,0.6266,0.6944],"mk":[0.403,0.29,0.545,0.354],"src":{"title":"《鸟兽略画式》：猫头鹰","artist":"锹形蕙斋 Kuwagata Keisai","artistYears":"1764–1824","year":"1797","tool":"原稿用毛笔","seen":"木版印的书","holder":"大都会艺术博物馆 57655","url":"https://www.metmuseum.org/art/collection/search/57655","licence":"CC0","changed":"擦掉了脚下的树枝和纸上的一个黑点。"}},
+  {"id":"stilts","name":"踩高跷的孩子","rh":190,"foot":0.985,"z":"near","mins":[20,10,5],"first":"先画两根棍子，要一样长。","mid":"站到中间，裤子少画几道。","far":"站远了，棍子最要紧。","by":"旁边踩高跷的，画于 1896 年。","stroke":"毛衣就是一排斜线。","w":547,"h":1300,"rw":144,"fw":136,"fh":324,"mw":274,"mh":651,"ow":657,"oh":1100,"rc":[0.2556,0.1528,0.4887,0.6944],"mk":[0.584,0.812,0.979,0.236],"src":{"title":"《街童》：杂技","artist":"菲尔·梅 Phil May","artistYears":"1864–1903","year":"1896","tool":"钢笔、墨水","seen":"书里的印刷（不是原稿）","holder":"加州大学图书馆藏书，Internet Archive 扫描","url":"https://archive.org/details/guttersnipes00mayp/page/n120/mode/1up","licence":"公有领域","changed":"从一群孩子里单独剪出来。"}},
+  {"id":"callothat","name":"脱帽赶路的人","rh":205,"foot":0.985,"z":"near","mins":[18,9,4],"first":"先画后背那条斜线。","mid":"站到中间，衣服的皱少画。","far":"站远了，不画眼睛。","by":"旁边赶路的，画于约 1617 年。","stroke":"四百年前的线，也会抖。","w":1108,"h":1942,"rw":211,"fw":185,"fh":324,"mw":372,"mh":651,"ow":845,"oh":1100,"rc":[0.2177,0.1608,0.5646,0.7598],"mk":[0.697,0.958,0.619,0.273],"flip":1,"src":{"title":"《脱帽的农夫》","artist":"雅克·卡洛 Jacques Callot","artistYears":"1592–1635","year":"约 1617","tool":"用针在铜版上刻","seen":"蚀刻版画（印出来的）","holder":"美国国家美术馆，图来自维基共享资源","url":"https://commons.wikimedia.org/wiki/File:Jacques_Callot,_Peasant_with_Hat_in_Hand,_c._1617,_NGA_36551.jpg","licence":"CC0","changed":"右边加了影子的那一个没放进来，擦掉了地上的线和污点。路上左右翻过，原图朝右。"}},
+  {"id":"hare","name":"跑着的兔子","rh":92,"foot":0.985,"z":"near","mins":[20,10,3],"first":"先画最长的那条背。","mid":"站到中间，毛少画一半。","far":"站远了，不画毛。","by":"","stroke":"这是真的墨，有深有浅。","w":2233,"h":1116,"rw":428,"fw":384,"fh":192,"mw":630,"mh":315,"ow":1100,"oh":785,"rc":[0.0741,0.2341,0.7589,0.5318],"mk":[0.759,0.667,0.827,0.907],"flip":1,"src":{"title":"《野兔》","artist":"约翰内斯·塔文拉特 Johannes Tavenraat","artistYears":"1809–1881","year":"1840–1880 年间","tool":"钢笔、墨水","seen":"原作的照片","holder":"荷兰国立博物馆 RP-T-2000-600","url":"https://id.rijksmuseum.nl/200752449","licence":"公有领域标记 1.0","changed":"擦掉了地上的线。路上左右翻过，原图朝右。"}},
+  {"id":"lautrec","name":"尾巴卷起来的狗","rh":70,"foot":0.985,"z":"near","mins":[5,4,3],"first":"一笔从鼻子画到尾巴。","mid":"小一点，还是这几笔。","far":"本来就没几笔。","by":"","stroke":"总共十几笔。","w":1823,"h":1052,"rw":295,"fw":343,"fh":198,"mw":598,"mh":345,"ow":1100,"oh":608,"rc":[0.1528,0.2431,0.6944,0.7245],"mk":[0.274,0.277,0.931,0.964],"all":1,"src":{"title":"《两只狗》","artist":"亨利·德·图卢兹-洛特雷克 Henri de Toulouse-Lautrec","artistYears":"1864–1901","year":"没有写年份","tool":"钢笔、棕色墨水","seen":"原作的照片","holder":"大都会艺术博物馆 334355","url":"https://www.metmuseum.org/art/collection/search/334355","licence":"CC0","changed":"旁边那只小狗没有放进来。"}},
+  {"id":"trot","name":"小跑的马","rh":150,"foot":0.985,"z":"near","mins":[25,12,5],"first":"先画鬃毛，那里最黑。","mid":"站到中间，肚子上的线少画。","far":"站远了，鬃毛还是要黑。","by":"","stroke":"真的墨，尾巴那里化开了。","w":1960,"h":1348,"rw":393,"fw":366,"fh":252,"mw":620,"mh":426,"ow":1100,"oh":777,"rc":[0.1528,0.1229,0.6944,0.676],"mk":[0.208,0.195,0.541,0.857],"src":{"title":"《马》","artist":"约翰内斯·塔文拉特 Johannes Tavenraat","artistYears":"1809–1881","year":"1840–1880 年间","tool":"钢笔、墨水","seen":"原作的照片","holder":"荷兰国立博物馆 RP-T-2000-736","url":"https://id.rijksmuseum.nl/200753693","licence":"公有领域标记 1.0","changed":"擦掉了地上的线。"}},
+  {"id":"elesnail","name":"大象蜗牛","rh":98,"foot":0.95,"z":"near","mins":[25,12,5],"first":"先画壳，一圈一圈往里绕。","mid":"站到中间，壳上的线少一半。","far":"站远了，像只普通的蜗牛。","by":"旁边背着壳的，画于 1909 年。","stroke":"钢笔画得很快，线会叠起来。","w":1281,"h":545,"rw":548,"fw":466,"fh":198,"mw":698,"mh":297,"ow":1100,"oh":502,"rc":[0.0391,0.0888,0.9111,0.8489],"mk":[0.736,0.533,0.447,0.758],"src":{"title":"《速写本》：大象蜗牛","artist":"海因里希·克莱 Heinrich Kley","artistYears":"1863–1945","year":"1909","tool":"钢笔、墨水","seen":"书里的印刷（不是原稿）","holder":"维基共享资源","url":"https://commons.wikimedia.org/wiki/File:Skizzenbuch_I_1909_pg._08c.jpg","licence":"公有领域（作者 1945 年去世）","changed":"没有擦东西。"}},
+  {"id":"packhorse","name":"牵马的人","rh":92,"foot":0.97,"z":"mid","mins":[15,8,4],"first":"先画马背，稻草随便扎。","mid":"小一点，稻草短一点。","far":"站远了，稻草画几根就行。","by":"","stroke":"木版印的，边上会起毛。","w":1100,"h":501,"rw":427,"fw":408,"fh":186,"mw":652,"mh":297,"ow":685,"oh":426,"rc":[0.1528,0.2456,0.6944,0.5089],"mk":[0.661,0.475,0.548,0.424],"src":{"title":"《略画式》：农家","artist":"锹形蕙斋 Kuwagata Keisai","artistYears":"1764–1824","year":"1795","tool":"原稿用毛笔","seen":"木版印的书","holder":"大都会艺术博物馆 57554","url":"https://www.metmuseum.org/art/collection/search/57554","licence":"CC0","changed":"从整页里单独剪出来，马身上的灰色也去掉了。"}},
+  {"id":"carriage","name":"坐马车的人","rh":116,"foot":0.975,"z":"mid","mins":[35,15,6],"first":"先画两个轮子。","mid":"站到中间，轮子少画几根。","far":"站远了，轮子画两个圈就行。","by":"","stroke":"线很细，画的时候可以少一半。","w":1700,"h":894,"rw":383,"fw":434,"fh":228,"mw":673,"mh":354,"ow":1100,"oh":802,"rc":[0.1661,0.2278,0.7551,0.5445],"mk":[0.622,0.404,0.491,0.529],"src":{"title":"《卡朗·达什画册》：赶时间的一趟车","artist":"卡朗·达什 Caran d’Ache","artistYears":"1858–1909","year":"1889","tool":"钢笔、墨水","seen":"书里的印刷（不是原稿）","holder":"盖蒂研究所藏书，Internet Archive 扫描","url":"https://archive.org/details/albumcarandache00cara/page/n50/mode/1up","licence":"公有领域","changed":"从一页六格里剪出最后一格，擦掉了地上的线。"}},
+  {"id":"bottles","name":"瓶子一家","rh":124,"foot":0.99,"z":"mid","mins":[25,12,5],"first":"先画一个瓶子，再给它脚。","mid":"站到中间，竖线少画一半。","far":"站远了，也还是瓶子。","by":"","stroke":"钢笔画得很快，线会叠起来。","w":1500,"h":1366,"rw":237,"fw":342,"fh":312,"mw":600,"mh":546,"ow":1091,"oh":1071,"rc":[0.16,0.1629,0.7272,0.6742],"mk":[0.426,0.466,0.784,0.255],"src":{"title":"《速写本》：瓶子一家","artist":"海因里希·克莱 Heinrich Kley","artistYears":"1863–1945","year":"1909","tool":"钢笔、墨水","seen":"书里的印刷（不是原稿）","holder":"盖蒂研究所藏书，Internet Archive 扫描","url":"https://archive.org/details/gri_33125008641710/page/n31/mode/1up","licence":"公有领域（作者 1945 年去世）","changed":"从一页小画里单独剪出来。"}},
+  {"id":"swallows","name":"三只燕子","rh":56,"foot":1,"z":"sky","mins":[6,4,2],"first":"先画剪刀一样的尾巴。","mid":"小一点，还是三只。","far":"站远了，就是三个叉。","by":"","stroke":"木版印的，边上会起毛。","w":700,"h":418,"rw":228,"fw":272,"fh":162,"ow":640,"oh":461,"rc":[0.1528,0.212,0.6944,0.576],"mk":[0.342,0.857,0.395,0.251],"mass":"并成三块黑。","src":{"title":"《鸟兽略画式》：燕子","artist":"锹形蕙斋 Kuwagata Keisai","artistYears":"1764–1824","year":"1797","tool":"原稿用毛笔","seen":"木版印的书","holder":"大都会艺术博物馆 57655","url":"https://www.metmuseum.org/art/collection/search/57655","licence":"CC0","changed":"从整页里单独剪出来。"}},
+  {"id":"balloon","name":"坐气球的人","rh":168,"foot":1,"z":"sky","mins":[20,10,3],"first":"先画一个圆，再吊一只船。","mid":"站到中间，影子少画几条。","far":"站远了，人可以不画。","by":"","stroke":"气球的影子，只是一排短线。","w":1258,"h":1760,"rw":216,"fw":232,"fh":324,"mw":465,"mh":651,"ow":865,"oh":1100,"rc":[0.1963,0.1446,0.6379,0.7011],"mk":[0.623,0.379,0.253,0.585],"src":{"title":"《胡话书》插图","artist":"爱德华·利尔 Edward Lear","artistYears":"1812–1888","year":"1846 年起出版，这一本是 1870 年代印的","tool":"钢笔、墨水","seen":"木刻复制后印在书里的","holder":"纽约公共图书馆藏书，Internet Archive 扫描","url":"https://archive.org/details/bookofnonsense00lear/page/n88/mode/1up","licence":"公有领域","changed":"擦掉了左上角的月亮。他本来在看月亮。"}},
+  {"id":"gulls","name":"海鸥","rh":0,"foot":1,"z":"book","mins":[12,7,3],"first":"","mid":"","far":"","by":"","stroke":"","w":1807,"h":826,"rw":372,"fw":381,"fh":174,"ow":1100,"oh":639,"rc":[0.1384,0.1764,0.7063,0.556],"mk":[0.316,0.258,0.819,0.656],"all":1,"src":{"title":"《鸟》","artist":"约翰内斯·塔文拉特 Johannes Tavenraat","artistYears":"1809–1881","year":"1840–1880 年间","tool":"钢笔、墨水","seen":"原作的照片","holder":"荷兰国立博物馆 RP-T-2000-771","url":"https://id.rijksmuseum.nl/200753754","licence":"公有领域标记 1.0","changed":"右下角那只鸟没有放进来。"}},
+  {"id":"dancers","name":"跳舞的大象","rh":0,"foot":0.985,"z":"book","mins":[30,15,5],"first":"","mid":"","far":"","by":"","stroke":"","w":920,"h":1310,"rw":253,"fw":232,"fh":330,"ow":750,"oh":1100,"rc":[0.2241,0.1528,0.7153,0.6944],"mk":[0.182,0.534,0.715,0.493],"src":{"title":"《速写本》：跳舞的大象","artist":"海因里希·克莱 Heinrich Kley","artistYears":"1863–1945","year":"1909","tool":"钢笔、墨水","seen":"书里的印刷（不是原稿）","holder":"盖蒂研究所藏书，Internet Archive 扫描","url":"https://archive.org/details/gri_33125008641710/page/n55/mode/1up","licence":"公有领域（作者 1945 年去世）","changed":"左边的舞伴没有放进来，擦掉了地上的影子。"}}
+]
+
+export const TAILS = [
+ {
+  "img": "tail_cat",
+  "t": "这是谁的尾巴，明天再说。",
+  "s": "老虎的尾巴，左右翻过。出自《鸟兽略画式》，见“老虎的背影”。",
+  "w": 720,
+  "h": 344
+ },
+ {
+  "img": "tail_chain",
+  "t": "链子那头，牵着谁？",
+  "s": "罗宾逊《看孩子的比尔》里的链子，牵的人和绳子擦掉了。",
+  "w": 618,
+  "h": 344
+ },
+ {
+  "img": "tail_smoke",
+  "t": "有人在抽烟，还没看见人。",
+  "s": "罗宾逊《看孩子的比尔》里的烟，抽烟的兵擦掉了。",
+  "w": 526,
+  "h": 680
+ }
+]
+
+export const FIXES = [
+ {
+  "img": "ex_rain",
+  "t": "让雨下在它身上。",
+  "s": "葛饰北斋《略画早指南》三编，1815，木版印的书。Internet Archive（转载，来源馆没写）。公有领域。",
+  "u": "https://archive.org/details/quick-lessons-in-simplified-drawing-3",
+  "w": 452,
+  "h": 620
+ },
+ {
+  "img": "ex_front",
+  "t": "在它前面，站一个大的。",
+  "s": "我们把两张老画叠在一起：锹形蕙斋的大象（1797，大都会艺术博物馆 57655，CC0），后面是凯迪克的狗（1886，公有领域）。",
+  "u": [
+   "https://www.metmuseum.org/art/collection/search/57655",
+   "https://archive.org/details/randolphcaldecot00blacrich/page/n148/mode/1up"
+  ],
+  "w": 700,
+  "h": 522
+ },
+ {
+  "img": "ex_through",
+  "t": "就让线|从它身上走过去。",
+  "s": "塔文拉特《猎犬》，原作的照片。荷兰国立博物馆 RP-T-2000-672。地平线本来就穿过狗腿。公有领域标记 1.0。",
+  "u": "https://id.rijksmuseum.nl/200752961",
+  "w": 900,
+  "h": 497
+ }
+]

@@ -1,0 +1,60 @@
+<!doctype html>
+<html lang="zh-Hans">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="theme-color" content="#111214">
+<title>跟着画</title>
+<script>{const q=new URLSearchParams(location.search),i=q.get('i');if(q.has('h'))document.documentElement.className='hosted'+(i||q.get('s')==='look'?' direct':'')+(q.get('s')==='look'&&!i?'':' bright');if(q.has('h')&&(i||q.get('s')!=='look'))document.querySelector('meta[name=theme-color]').content='#f4f6f3'}</script>
+<link rel="preload" href="font/sans.woff2" as="font" type="font/woff2" crossorigin>
+<style>@view-transition{navigation:auto}</style>
+<link rel="stylesheet" href="style.css">
+<body>
+<main id="app"><button id="first" class="word" onclick="location.replace('../index.html')">回到那条线</button>
+<section id="table" class="scr on">
+  <p id="lead"></p>
+  <div id="trio"></div>
+  <div class="low">
+    <div class="two"><button id="swap">换三张</button><button id="stroll">在大画里走走</button></div>
+    <button id="finger"></button>
+    <div class="tiny"><button id="exit">回去</button><button id="credits">谁画的</button></div>
+  </div>
+</section>
+
+<section id="world" class="scr" hidden>
+  <canvas id="cv" tabindex="-1"></canvas>
+  <button class="back" id="wback" aria-label="回到台面"><i></i></button>
+  <div id="hot"></div>
+  <div id="cut" hidden><span id="cutsay"></span><b id="cutgrip" aria-label="拉大缩小"></b></div>
+  <p id="nip" class="fade"></p><canvas id="wfloor" hidden></canvas>
+  <div id="talk"><p id="t1" aria-live="polite"></p><div id="acts"></div></div>
+</section>
+
+<section id="draw" class="scr" hidden>
+  <div class="paper"></div>
+  <canvas id="floor" hidden></canvas>
+  <div class="top"><button class="back" id="dback" aria-label="回到台面"><i></i></button><button id="real">照本子大小看</button><button id="undo">退一笔</button></div>
+  <div id="hold"><div id="card">
+    <div class="ink l"></div><div class="dark l"></div>
+    <svg class="lines l" preserveAspectRatio="none"></svg>
+    <canvas class="pen l"></canvas><div class="keep l"></div><div class="inn l"></div><canvas class="wool l"></canvas>
+    <svg class="edge l" preserveAspectRatio="none"></svg>
+    <div class="spots l"></div><svg class="rim" preserveAspectRatio="none"></svg>
+  </div><button id="mini" aria-label="看整块" hidden><i></i><b></b></button></div>
+  <div class="foot">
+    <p id="say" aria-live="polite"></p><p id="sub"></p>
+    <div id="dots"><button aria-label="第一步，外形"></button><button aria-label="第二步，最黑的地方"></button><button aria-label="第三步，线往哪边走"></button><button id="next" aria-label="接着画"><i></i><span>下一处</span></button></div>
+    <div id="pick"></div>
+    <button id="oops">画歪了</button><button id="done">画好了</button>
+  </div>
+</section>
+
+<section id="size" class="scr" hidden>
+  <button class="back" id="sback" aria-label="回去"><i></i></button>
+  <div id="sbox"><div class="ink l"></div><svg class="rim" preserveAspectRatio="none"></svg><b id="sgrip" aria-label="拉到一样大"></b></div>
+  <p id="ssay"></p><div id="sacts"></div>
+</section>
+
+<section id="panel" hidden><div class="veil"></div><div class="body" tabindex="-1"></div></section>
+</main>
+<noscript>这一页要开 JavaScript 才能用。</noscript>
+<script type="module" src="app.js"></script>

@@ -1,0 +1,39 @@
+<!doctype html>
+<html lang="zh-Hans">
+<head>
+<meta charset="utf-8">
+<title>帮它画完</title>
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no">
+<meta name="theme-color" content="#fdfdfb">
+<meta name="color-scheme" content="light">
+<script>
+// 从那条线来的（h）或者回头看（w）：换上和那条线一样的纸、墨、字体。没有 h 的，照样品原来的样子
+{ const q = new URLSearchParams(location.search), h = q.has('h') || !!q.get('w'), pre = (f, a, t) => { const l = document.createElement('link'); l.rel = 'preload'; l.href = f; l.as = a; if (t) { l.type = t; l.crossOrigin = '' } document.head.append(l) }
+  if (h) { document.documentElement.classList.add('host'); document.querySelector('meta[name=theme-color]').content = '#f4f6f3' }
+  pre(h ? 'font/sans.woff2' : 'font/serif.woff2', 'font', 'font/woff2'); if (!h || !q.get('i') && !q.get('w')) pre('img/thread.webp', 'image') }
+</script>
+<style>@view-transition{navigation:auto}</style>
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+<div id="table"><div id="book"></div><div id="finder" aria-hidden="true"><i></i><i></i><i></i><i></i></div></div>
+<main id="screen">
+  <div id="cam"><div id="shake">
+    <div id="back"></div>
+    <div id="ink"><div id="swing"></div></div>
+    <div id="front"></div>
+  </div></div>
+  <div id="dot"></div>
+  <canvas id="pad"></canvas>
+</main>
+<p id="say" aria-live="polite"></p>
+<div id="acts"></div>
+<nav id="tiny"></nav>
+<section id="sheet" hidden></section>
+<script>
+// 网慢的时候，别的还没到，「回到那条线」先能按
+if (document.documentElement.classList.contains('host')) { const b = document.createElement('button'), S = k => { try { const v = sessionStorage.getItem(k); sessionStorage.removeItem(k); return v } catch {} }; b.type = 'button'; b.id = 'home'; b.className = 'top'; b.textContent = '回到那条线'; b.onclick = () => S('ddx-from') && history.length > 1 ? history.back() : location.replace('../index.html'); document.body.prepend(b) }
+</script>
+<script type="module" src="app.js"></script>
+</body>
+</html>

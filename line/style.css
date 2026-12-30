@@ -1,0 +1,130 @@
+@font-face { font-family: Line; src: url(font/line.woff2) format('woff2'); font-weight: 100 900; font-display: swap }
+:root { --ink: #1c368f; --soft: #5266a8; --paper: #f4f6f3; --desk: #dbe1de }
+* { box-sizing: border-box; margin: 0; padding: 0; -webkit-tap-highlight-color: transparent }
+html, body { height: 100%; overflow: hidden; background: var(--paper); overscroll-behavior: none }
+body { font: 400 18px/1.55 Line, "PingFang SC", "Noto Sans SC", "Microsoft YaHei", sans-serif; color: var(--ink); -webkit-text-size-adjust: 100%; -webkit-user-select: none; user-select: none; -webkit-touch-callout: none }
+#app { position: relative; height: 100%; overflow: hidden }
+#stage { position: absolute; inset: 0; width: 100%; height: 100%; touch-action: none; outline: none; cursor: grab }
+#stage.held { cursor: grabbing }
+#stage:focus-visible { box-shadow: inset 0 0 0 2px var(--soft) }
+#pen { position: absolute; left: 0; touch-action: none; cursor: crosshair }
+[hidden] { display: none !important }
+button, a { font: inherit; color: inherit }
+button { background: none; border: 0; min-height: 44px; min-width: 44px; padding: 0 12px; cursor: pointer; touch-action: manipulation; white-space: nowrap; -webkit-user-select: none; user-select: none }
+button:focus-visible, a:focus-visible { outline: 2px solid var(--soft); outline-offset: -4px; border-radius: 6px }
+.tiny { position: absolute; top: max(4px, env(safe-area-inset-top)); font-size: 13px; color: var(--soft); padding: 0 16px; z-index: 5; transition: opacity .3s }
+#exit { left: 0 }
+#corner { right: 0; font-size: 15px; color: var(--ink) }
+#corner:empty { display: none }
+
+#veil { position: absolute; left: 0; right: 0; top: calc(var(--line, 74%) + 8px); bottom: 0; background: linear-gradient(rgba(244,246,243,0), var(--paper) 14px); opacity: 0; transition: opacity .2s; pointer-events: none; z-index: 2 }
+#veil2 { position: absolute; left: 0; right: 0; top: 0; height: 66px; background: linear-gradient(var(--paper) 46px, rgba(244,246,243,0)); opacity: 0; transition: opacity .2s; pointer-events: none; z-index: 2 }
+.zoomed #veil, .zoomed #veil2 { opacity: 1 }
+#low { display: contents }
+#ground { position: absolute; left: 24px; right: 24px; top: var(--line, 74%); padding-top: 24px; pointer-events: none; z-index: 3 }
+#say { font-size: 18px; letter-spacing: .02em; min-height: 28px; transition: opacity .28s }
+#how { font-size: 14px; color: var(--soft); min-height: 22px; transition: opacity .28s; letter-spacing: .02em }
+.off { opacity: 0 }
+#acts { position: absolute; left: 12px; right: 12px; bottom: max(10px, env(safe-area-inset-bottom)); display: flex; align-items: center; justify-content: space-between; gap: 4px; z-index: 4; transition: opacity .3s; pointer-events: none }
+#acts > * { pointer-events: auto }
+#acts div { display: flex; pointer-events: auto }
+.q { font-size: 15px; color: var(--soft) }
+.go { font-size: 17px; padding: 0 14px; background: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 8' preserveAspectRatio='none'%3E%3Cpath d='M1 4.6C12 3 22 5.4 34 4.2 48 3 58 5.6 70 4.2 82 3.2 90 5 99 3.6' fill='none' stroke='%231c368f' stroke-width='2' stroke-linecap='round' vector-effect='non-scaling-stroke'/%3E%3C/svg%3E") no-repeat center calc(50% + 15px) / calc(100% - 28px) 8px }
+.go:active, .q:active, .tiny:active { opacity: .55 }
+
+#weather { position: absolute; top: max(4px, env(safe-area-inset-top)); left: 0; right: 0; display: flex; justify-content: center; gap: 6px; z-index: 5; pointer-events: none }
+#weather button { pointer-events: auto; font-size: 17px; color: var(--soft) }
+#weather button[aria-pressed=true] { color: var(--ink); background: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 8' preserveAspectRatio='none'%3E%3Cpath d='M1 4.6C12 3 22 5.4 34 4.2 48 3 58 5.6 70 4.2 82 3.2 90 5 99 3.6' fill='none' stroke='%231c368f' stroke-width='2' stroke-linecap='round' vector-effect='non-scaling-stroke'/%3E%3C/svg%3E") no-repeat center calc(50% + 15px) / calc(100% - 24px) 8px }
+
+#sheet { position: absolute; inset: 0; background: var(--paper); z-index: 20; overflow-y: auto; -webkit-overflow-scrolling: touch; overscroll-behavior: contain; animation: up .32s cubic-bezier(.2,.7,.2,1) }
+@keyframes up { from { opacity: 0; transform: translateY(18px) } }
+#sheet .in { max-width: 760px; margin: 0 auto; padding: 8px 24px 40px; min-height: 100% }
+#sheet .back { position: sticky; top: 0; margin-left: -12px; background: var(--paper); z-index: 2; border-radius: 8px }
+.fix { display: flex; align-items: center; gap: 18px; padding: 14px 0 }
+.fix img { width: 44%; max-width: 300px; max-height: 25vh; object-fit: contain; flex: none }
+.fix p { font-size: 18px }
+.fix span { display: inline-block }
+.fix:nth-of-type(even) { flex-direction: row-reverse; justify-content: flex-end; text-align: right }
+.fix:nth-of-type(even) img { margin-left: auto }
+.fix:nth-of-type(even) p { margin-right: 0 }
+.src { font-size: 13px; line-height: 1.7; color: var(--soft); -webkit-user-select: text; user-select: text; overflow-wrap: anywhere }
+.src + .src { margin-top: 8px }
+.fixsrc { margin-top: 22px }
+.pic { position: relative; height: min(52vh, 460px); margin: 4px 0 2px; touch-action: none; overflow: hidden; cursor: zoom-in }
+.pic .z { position: absolute; left: 0; right: 0; top: 0; margin: 0 auto }
+.pic img { position: absolute; display: block; -webkit-user-drag: none; pointer-events: none }
+.pic .o { inset: 0; width: 100%; height: 100%; opacity: 0; transition: opacity .22s }
+.pic.orig .o { opacity: 1 }
+.pic.orig .k { opacity: 0 }
+.pic .k { transition: opacity .22s }
+.hint { font-size: 14px; color: var(--soft); min-height: 24px }
+dl { margin-top: 16px; font-size: 15px; line-height: 1.6; -webkit-user-select: text; user-select: text }
+dl div { display: flex; gap: 14px; padding: 4px 0 }
+dt { flex: 0 0 4.2em; color: var(--soft) }
+dd { flex: 1; overflow-wrap: anywhere; min-width: 0 }
+dd a { text-decoration-thickness: 1px; text-underline-offset: 3px }
+.who { display: flex; align-items: center; gap: 18px; width: 100%; text-align: left; padding: 8px 0; min-height: 64px; white-space: normal }
+.who img { width: 84px; height: 56px; object-fit: contain; flex: none }
+.who span { font-size: 15px; line-height: 1.5 }
+.who small { display: block; font-size: 13px; color: var(--soft) }
+
+@media (min-width: 700px) {
+  #ground { left: 48px; right: 48px }
+  #acts { left: 36px; right: 36px }
+  #say { font-size: 21px }
+  #how { font-size: 15px }
+  .q { font-size: 16px }
+  .go { font-size: 19px; background-position: center calc(50% + 17px) }
+  .tiny { padding: 0 36px; font-size: 14px }
+  #corner { font-size: 17px }
+  .fix p { font-size: 21px }
+}
+@media (max-height: 700px) and (max-width: 500px) {
+  #ground { padding-top: 14px }
+}
+@media (prefers-reduced-motion: reduce) { #sheet { animation: none } }
+
+/* 从那条线来（?h=1）：和首页是同一本本子（样子照 app/home/style.css）。没有 h 的时候，下面都不管用 */
+.night { --soft: #3a4d8e }
+@view-transition { navigation: auto }
+::view-transition-old(root), ::view-transition-new(root) { animation-duration: .26s }
+.hosted button:active { opacity: .55 }
+.hosted .tiny { top: max(6px, env(safe-area-inset-top)); font-size: 15px; color: var(--soft); padding: 0 18px }
+.hosted #exit { left: 4px } .hosted #corner { right: 4px; font-size: 15px; color: var(--soft) }
+/* 线的下面是一整条：先是话，最底下是按钮。放不下一行，小字自己占上面一行；还放不下（字调得很大），这一条就能上下滚（.long） */
+.hosted #low { position: absolute; left: 0; right: 0; top: var(--line, 66%); bottom: 0; z-index: 3; display: flex; flex-direction: column; padding: 0 14px; overflow: hidden auto; scrollbar-width: none; pointer-events: none }
+.hosted #low::-webkit-scrollbar { display: none }
+.hosted #low.long { pointer-events: auto; touch-action: pan-y; overscroll-behavior: contain }
+.hosted #low::before { content: ""; flex: 0 1 26px; min-height: 8px }
+.hosted #low::after { content: ""; flex: none; height: max(16px, calc(env(safe-area-inset-bottom) + 4px)) }
+.hosted #ground { position: static; flex: none; padding: 0 12px }
+.hosted #say { font-size: 21px; line-height: 1.45; letter-spacing: .01em; min-height: 31px }
+.hosted #how { font-size: 14px; letter-spacing: 0; margin-top: 5px }
+.hosted #far { display: block; margin: 0 0 0 -12px; pointer-events: auto; font-size: 16px; color: var(--soft); text-decoration: underline; text-decoration-thickness: 1px; text-underline-offset: 5px }
+.hosted #acts { position: static; flex: none; flex-wrap: wrap; align-items: flex-end; margin-top: auto; padding-top: 6px; z-index: auto }
+.hosted #acts > div { flex-wrap: wrap; min-width: 0 } .hosted #acts > div:empty { display: none } .hosted #acts > :nth-child(2) { margin-left: auto }
+.hosted #acts .pair { gap: 2px; justify-content: flex-end }
+.hosted #acts small { align-self: center; padding: 0 2px; font-size: 14px; color: var(--soft) }
+.hosted .q { font-size: 16px; color: var(--soft) }
+.hosted .go { font-size: 20px; padding: 0 14px; background-position: center calc(50% + 17px); background-size: calc(100% - 26px) 8px }
+.hosted #sheet .k, .hosted #sheet .fix img, .hosted #sheet .who img { filter: brightness(0) opacity(.9) }
+.hosted #sheet .in { max-width: 620px; padding: 4px 26px 60px }
+.hosted #sheet .back { margin-left: -14px; min-height: 52px; padding-bottom: 6px; border-radius: 0; background: linear-gradient(var(--paper) 78%, transparent) }
+@media (min-width: 700px) {
+  .hosted #low { left: calc(var(--gx, 12vw) - 28px); transition: left .3s } .hosted #low::before { flex-basis: 34px } .hosted #low::after { height: 34px }
+  .hosted #ground { padding: 0 14px; max-width: 588px } .hosted #acts { justify-content: flex-start; gap: 4px 44px } .hosted #acts > :nth-child(2) { margin-left: 0 }
+  .hosted .tiny, .hosted #corner { font-size: 17px; padding: 0 30px; top: 14px }
+  .hosted #say { font-size: 27px } .hosted #how { font-size: 16px }
+  .hosted .go { font-size: 23px; background-position: center calc(50% + 19px) } .hosted .q, .hosted #far { font-size: 18px } .hosted #acts small { font-size: 16px }
+}
+@media (max-width: 379px), (max-height: 700px) and (max-width: 500px) { .hosted #low::before { flex-basis: 18px } .hosted #ground { padding: 0 8px } .hosted #say { font-size: 19px } }
+@media (max-width: 339px) { .hosted #low { padding: 0 4px } .hosted #ground { padding: 0 18px } .hosted #acts button { padding: 0 8px } .hosted .go { font-size: 18px } .hosted .q, .hosted #far { font-size: 15px } }
+/* 手机横着：路上照首页，字在线的下面，按钮在右边；站好以后，人用满高度，字和按钮都到右边去 */
+@media (max-height: 479px) and (min-width: 560px) {
+  .hosted #low { left: 26px; right: 16px; flex-direction: row; transition: none } .hosted #low::before, .hosted #low::after { display: none }
+  .hosted #ground { flex: 1 1 0; max-width: none; padding: 12px 0 0 } .hosted #say { font-size: 20px } .hosted #how { font-size: 14px; margin-top: 3px }
+  .hosted #acts { align-self: flex-end; margin-bottom: 24px; gap: 14px; flex-direction: column; flex-wrap: nowrap } .hosted .go { font-size: 20px; background-position: center calc(50% + 17px) } .hosted .q, .hosted #far { font-size: 16px } .hosted #acts > .go, .hosted #acts > .pair { order: -1 }
+  .side#app #low { left: var(--sr); right: 2px; top: 46px; flex-direction: column } .side#app #low::before { display: block; flex-basis: 18px } .side#app #low::after { display: block; height: 56px }
+  .side#app #ground { flex: none; padding: 0 4px 0 0 } .side#app #acts { align-self: auto; align-items: flex-end; margin-bottom: 0; gap: 12px } .side#app #acts > div { justify-content: flex-end }
+  .side#app #veil { left: var(--sr); right: 0; top: 0; background: linear-gradient(90deg, rgba(244,246,243,0), var(--paper) 14px) }
+}

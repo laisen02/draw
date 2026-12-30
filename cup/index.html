@@ -1,0 +1,53 @@
+<!doctype html>
+<html lang="zh-Hans">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="theme-color" content="#ffffff">
+<title>杯子上坐了个人</title>
+<link rel="preload" href="font/sans.woff2" as="font" type="font/woff2" crossorigin>
+<style>@view-transition{navigation:auto}</style>
+<link rel="stylesheet" href="style.css">
+<script>if (new URLSearchParams(location.search).has('h')) { document.documentElement.classList.add('hosted'); document.title = '看着画'; document.querySelector('meta[name=theme-color]').content = '#f4f6f3' }</script>
+</head>
+<body>
+<main id="app" data-step="home">
+  <div id="stage"></div>
+  <canvas id="road" aria-hidden="true"></canvas>
+  <div id="view"><div id="scene" hidden>
+    <div class="photo" id="photo"><canvas class="tones" id="blk"></canvas><div class="tones" id="soft"></div><canvas class="tones" id="tri"></canvas>
+      <svg id="ring" viewBox="-60 -60 120 120" aria-hidden="true"><path class="w" d="M-7-49C18-54 47-33 50-2 53 28 27 51-3 50-33 49-52 25-50-4-48-31-27-50 3-51 13-51 23-49 31-44"/><path d="M-7-49C18-54 47-33 50-2 53 28 27 51-3 50-33 49-52 25-50-4-48-31-27-50 3-51 13-51 23-49 31-44"/></svg><div id="lids"><i class="lid a"></i><i class="lid b"></i></div>
+    </div>
+  </div></div>
+  <canvas id="paper" hidden></canvas>
+  <div id="tray" aria-label="换一个人"></div>
+  <div id="shelf"></div>
+  <button id="bar" type="button"><span></span></button>
+  <div id="men"><div id="man"><div class="arc"><div class="flo"><div class="drop"><div class="sway"><div class="flip"><img class="sh" alt="" draggable="false"><img class="bd" alt="" draggable="false"><span class="ln" hidden><img class="lb" alt="" draggable="false"><img class="li" alt="" draggable="false"></span><img class="nk" alt="" draggable="false"><svg class="rim" aria-hidden="true"><path/></svg></div></div></div></div></div></div></div>
+  <svg id="lasso" aria-hidden="true"><path class="w"/><path/></svg>
+  <div id="peek" hidden><img alt="" draggable="false"></div>
+
+  <p id="say" role="status" aria-live="polite"></p>
+
+  <section id="where" class="panel">
+    <p class="big" id="wsay"></p>
+    <button type="button" id="squint" class="hold"><svg viewBox="0 0 40 22" aria-hidden="true"><path d="M3 9c8 7.5 26 7.5 34 0M9.500 14.500l-2.500 4M20 16.500v4.500M30.500 14.500l2.500 4"/></svg><span>按住，眯起眼睛</span></button>
+  </section>
+
+  <section id="draw">
+    <div class="talk"><button type="button" id="tip"><span class="big" id="tsay"></span><small>下一句</small></button><p class="mini" id="mins"></p></div>
+    <div id="big" role="button" tabindex="0" aria-label="一段一段看他，两指放大"><div id="bigc"><canvas id="ba"></canvas><canvas id="bb"></canvas><svg class="rim" aria-hidden="true"><path/></svg></div></div>
+    <button type="button" id="peer"><svg viewBox="0 0 40 22" aria-hidden="true"><path d="M3 9c8 7.5 26 7.5 34 0M9.500 14.500l-2.500 4M20 16.500v4.500M30.500 14.500l2.500 4"/></svg><span>按住，<br>眯起眼睛</span></button>
+    <p id="seg" class="mini"></p>
+  </section>
+
+  <nav id="top"><button type="button" id="exit">回去</button><button type="button" id="who">谁画的</button></nav>
+  <script>if (document.documentElement.classList.contains('hosted')) { const b = document.getElementById('exit'), S = k => { try { const v = sessionStorage.getItem(k); sessionStorage.removeItem(k); return v } catch {} }; b.textContent = '回到那条线'; b.onclick = () => S('ddx-from') && history.length > 1 ? history.back() : location.replace('../index.html') } // 网慢的时候，别的还没到，这个先能按</script>
+  <nav id="low"></nav>
+  <div id="two" hidden><button type="button" id="snap">拍下来</button><button type="button" id="stay">就留在本子里</button></div>
+</main>
+<div id="sheet" hidden><div class="in"></div></div>
+<div id="orig" hidden><img alt="没改过的原图"></div>
+<script type="module" src="main.js"></script>
+</body>
+</html>

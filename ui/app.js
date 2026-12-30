@@ -1,0 +1,114 @@
+// 外壳：四个地方（看图、画法、照片、我的），上面能盖一页一页的东西（一张图、画的时候、翻、一种画法、我画的一张）。
+import { $, el, btn, svg, solo } from './kit.js'
+import { over, forget } from '../shared/back.js'
+import * as store from './store.js'
+import { picOf } from '../pics/index.js'
+
+const ss = { get(k) { try { return sessionStorage.getItem(k) } catch { return null } }, set(k, v) { try { v == null ? sessionStorage.removeItem(k) : sessionStorage.setItem(k, v) } catch {} } }
+const ICON = {
+  look: ['M4 5.2h6.4v8H4zM13.6 5h6.2v5.4h-6.2zM13.8 13.6h6v5.6h-6zM4.2 16.2h6.2v3H4.2z'],
+  style: ['M12 4.400a7.600 7.600 0 1 0 0 15.200 7.600 7.600 0 0 0 0-15.200z', 'M12 4.400v15.200', 'M8.600 10.200v1.200M14.400 10.800a1.600 1.600 0 1 1 3.200 0', 'M7.800 14.600c1.200 1.500 2.600 1.900 4.200 1.900M12 16.500l1.500-1.700 1.400 1.200 1.500-1.700'],
+  ways: ['M4 19.4c3.4-1 2.6-4.6 5.2-5.4 2.8-.8 2.4 3.4 5 2.4 2-.8 1.4-3 3-4.200', 'M14.600 8.800l3.600-4.200 2 1.700-3.700 4.200-2.700.8z'],
+  photo: ['M4 8.200h3.600l1.300-2.200h6.200l1.300 2.200H20v10.600H4z', 'M12 16.400a3.300 3.300 0 1 0 0-6.600 3.300 3.300 0 0 0 0 6.600z'],
+  mine: ['M6 4.200h12v15.800H6zM9.200 4.200v15.800', 'M12 9.200h3.600M12 12.200h2.600'],
+}
+const TABS = [['look', '看图', () => import('./wall.js')], ['style', '画风', () => import('./styles.js')], ['ways', '画法', () => import('./ways.js')], ['photo', '照片', () => import('./photo.js')], ['mine', '我的', () => import('./mine.js')]]
+const view = $('#view'), tabs = $('#tabs'), places = {}; let here = '', want = '', busy = 0          // here：现在看着的；want：主人刚按的（可能还在拿）
+for (const [id, name] of TABS) { const b = btn('', () => go(id, { tap: true })); b.append(svg(ICON[id]), el('span', '', name)); b.dataset.id = id; tabs.append(b) }
+
+export async function go(id, { tap = false, scroll = null } = {}) {
+  const over = pages.length > 0; if (tap && over) closeAll()          // 平板、电脑上，盖着一页的时候左边还按得到：只把那一页收掉，墙还在原来的地方
+  if (tap && id === here && id === want) { if (!over) { scrollTo({ top: 0, behavior: 'smooth' }); places[id]?.mod.again?.() } return }
+  want = id; const me = ++busy, t = TABS.find(t => t[0] === id) || TABS[0]; if (here && places[here]) { places[here].y = scrollY; places[here].mod.rest?.() }
+  for (const b of tabs.children) { const on = b.dataset.id === t[0]; b.classList.toggle('on', on); on ? b.setAttribute('aria-current', 'page') : b.removeAttribute('aria-current') }
+  let P = places[t[0]]; if (!P) { const mod = await t[2]().catch(e => (console.warn(e), null)); if (me !== busy) return; if (!mod) { here = want = ''; view.replaceChildren(el('div', 'oops', el('p', '', '这一页没打开。'), btn('再试一次', () => location.reload(), 'main'))); return } const root = el('section', 'place ' + t[0]); P = places[t[0]] = { root, mod, y: 0 }; view.replaceChildren(root); await mod.open(root) } else { view.replaceChildren(P.root); P.mod.wake?.() }
+  if (me !== busy) return; here = t[0]; document.documentElement.dataset.at = here; ss.set('ddx-tab', here); scrollTo(0, scroll ?? P.y)
+}
+// 别的地方东西变了（画完了一张、留下了一张）：那一页下次打开重新摆
+export const stale = (...ids) => { for (const id of ids) if (places[id]) { if (id === here) places[id].mod.wake?.(true); else delete places[id] } }
+
+// ———— 盖上来的一页 ————
+const pages = []
+export const top = () => pages[pages.length - 1]
+export const depth = name => pages.filter(p => p.name === name).length
+const NAMED = { donep: '画好了', afterp: '画完以后', wayp: '一种画法', bookp: '一本老书', stylep: '一种画风', penp: '一支圆珠笔能做什么', mixp: '拼一种自己的画风', howp: '这样东西怎么画', whop: '这些图是谁画的', workp: '画过的一张', allp: '画过的' }; let ids = 0
+// 盖着的时候，底下的墙和看不见的按钮都碰不到；平板、电脑上左边那一列还看得见，就还能按
+function cover() { const t = top(); document.documentElement.classList.toggle('covered', !!t); view.inert = !!t; for (const P of pages) P.root.inert = P !== t; tabs.inert = !!t && t.root.getBoundingClientRect().left < 2 }
+addEventListener('resize', () => pages.length && cover())
+export function page(body, { name = '', back = '回去', right = [], title = null, bare = false, onclose, keys, state, swap = false } = {}) {
+  // swap：已经在同一种页上，就在原地换内容，不再叠一层（一样一样看过去，按一次「回去」就回得去）
+  if (swap && top()?.name === name) { const P = top(), k = P.root.querySelector(':scope > .bar'); for (const c of [...P.root.children]) if (c !== k) c.remove(); if (title && k) k.children[1]?.replaceWith(title); P.root.append(body); P.state = state; P.root.scrollTop = 0; P.root.focus({ preventScroll: true }); remember(); return P }
+  if (!pages.length && places[here]) places[here].y = scrollY          // 网页自己重新打开的时候，底下那一格要回得到原来滑到的地方
+  const root = el('div', 'page ' + name), bar = el('header', 'bar'), b = btn('', () => close(), 'back'); b.append(svg('M14.500 5.500L8 12l6.500 6.500'), el('span', '', back)); b.setAttribute('aria-label', back); if (!bare) { bar.append(b, title || el('span'), el('span', 'right', ...right)); root.append(bar) } root.append(body); root.tabIndex = -1; root.setAttribute('role', 'dialog'); root.setAttribute('aria-modal', 'true'); if (title) { title.id ||= 'pg' + ++ids; root.setAttribute('aria-labelledby', title.id) } else root.setAttribute('aria-label', NAMED[name] || '一页'); const was = document.activeElement
+  const P = { root, name, keys, state, close, bar, back: b }; let off = null, gone = false
+  function shut() { if (gone) return; gone = true; pages.splice(pages.indexOf(P), 1); onclose?.(); root.classList.add('out'); setTimeout(() => { root.remove(); for (const c of root.querySelectorAll('canvas')) c.width = c.height = 0 }, 190); cover(); root.inert = true; if (!pages.length && !newDay()) places[here]?.mod.wake?.(); try {          // 画布马上还给手机：等浏览器自己收，太慢
+    was?.isConnected && was.focus({ preventScroll: true }) } catch {} remember() }
+  function close() { if (gone) return; off?.(); shut() }
+  pages.push(P); document.body.append(root); cover(); if (pages.length === 1) places[here]?.mod.rest?.(); off = over(shut); root.focus({ preventScroll: true }); remember(); return P
+}
+// 底下已经开着同一页（从一种画风点开一张图，又点那种画风）：把上面盖着的收掉，不再叠一层
+export const backTo = (name, test) => { let i = pages.length - 1; while (i >= 0 && !(pages[i].name === name && test(pages[i].state?.()))) i--; if (i < 0) return false; for (const P of pages.slice(i + 1).reverse()) P.close(); return true }
+export const closeAll = () => { for (const P of [...pages].reverse()) P.close() }
+
+// ———— 开始画 ————
+export const start = solo(async (p, way, lv, opt = {}) => {
+  const { waysFor } = await import('./verbs.js'), r = waysFor(p).find(x => x.w.id === way)
+  store.note('start', p.key, way); if (r?.room) return enterRoom(r.w.id, r.room)
+  const { openDraw } = await import('./draw.js'); openDraw({ p, way, lv, opt })
+})
+// 去第一版的房间：画好了会自己回到这里（shared/room.js 的 leave）
+export async function enterRoom(way, item) {
+  const { itemOf, linkOf } = await import('../shared/all.js'), it = itemOf(way + '/' + item); if (!it) return; remember(); ss.set('ddx-home', 'wall'); ss.set('ddx-from', '1'); ss.set('ddx-went', it.key); ss.set('ddx-own', null); forget(); location.href = linkOf(it)
+}
+export const goto = url => { remember(); ss.set('ddx-from', '1'); ss.set('ddx-went', null); forget(); location.href = url }
+
+// ———— 记得刚才在哪里：从房间回来、刷新以后，还在原来的地方 ————
+export function remember() { const t = top()?.name === 'pic' ? top() : pages.find(p => p.name === 'pic'), d = pages.find(p => p.name === 'draw'); ss.set('ddx-at', JSON.stringify({ tab: here, y: pages.length ? places[here]?.y ?? scrollY : scrollY, pic: t?.state?.() || null, draw: d?.state?.() || null, sty: pages.find(p => p.name === 'stylep')?.state?.() || null, wall: places.look?.mod.where?.() || null, at: Date.now() })) }
+addEventListener('pagehide', remember)
+
+// ———— 手机上，这一页常常放一夜都没关：再拿起来的时候，看看是不是夜里、是不是新的一天 ————
+const night = () => { const h = new Date().getHours(); document.documentElement.classList.toggle('night', h >= 22 || h < 5) }, today = () => new Date().toDateString(); let day = today(), left = 0
+// 换了一天：看图重新摆。返回是不是真的换了
+function newDay() { if (day === today()) return false; day = today(); if (here === 'look') places.look?.mod.morning?.(); else delete places.look; return true }
+document.addEventListener('visibilitychange', () => {
+  if (document.visibilityState !== 'visible') { left = Date.now(); remember(); return } night(); if (pages.length) return
+  if (!newDay() && left && Date.now() - left > 4 * 6e4) places[here]?.mod.wake?.(true)
+}); setInterval(night, 6e4)
+
+addEventListener('keydown', e => {
+  if (e.defaultPrevented || e.altKey || (e.ctrlKey || e.metaKey) && !/^z$/i.test(e.key) || /INPUT|TEXTAREA|SELECT/.test(e.target.tagName)) return; const P = top()
+  if (e.key === 'Escape' && P) { P.close(); e.preventDefault(); return }
+  if ((e.key === 'Enter' || e.key === ' ') && e.target.closest?.('button, a, summary')) return          // 焦点在哪个按钮上，就是按哪个
+  if (P?.keys?.(e)) e.preventDefault()
+})
+
+// ———— 开机 ————
+async function boot() {
+  await store.load().catch(e => console.warn('画本没打开', e)); let was = null; try { was = JSON.parse(ss.get('ddx-at')) } catch {} const id = ss.get('ddx-new'); ss.set('ddx-new', null); ss.set('ddx-saved', null); ss.set('ddx-box', null)
+  const back = was && Date.now() - was.at < 36e5; if (back && was.wall) (await import('./wall.js')).recall(was.wall); await go(id ? 'look' : back && was.tab || 'look', { scroll: back && !id ? was.y : 0 })
+  if (id) { const w = await store.get(id).catch(() => null); if (w) { store.note('done', keyOf(w), w.way); await store.sit(null); (await import('./after.js')).openAfter(w) } }
+  // 画到一半，手机把这一页收走了：打开就回到那一张、那一步
+  else if (was?.draw && Date.now() - was.at < 3 * 36e5 && picOf(was.draw.p)) { const { p, ...o } = was.draw; (await import('./draw.js')).openDraw({ p: picOf(p), ...o }) }
+  else if (back && performance.getEntriesByType('navigation')[0]?.type !== 'navigate') { if (was.sty?.id) (await import('./styles.js')).openStyle(was.sty.id); if (was.pic && picOf(was.pic.key)) (await import('./pic.js')).openPic(was.pic.key, was.pic) }
+  document.documentElement.classList.add('ready')
+  // 空下来就把「打开一张」「开始画」要用的先拿好：第一次点也快；网慢的时候不会等了又走开、过一会儿自己跳出来
+  const idle = globalThis.requestIdleCallback || (f => setTimeout(f, 900)); idle(() => { for (const f of [() => import('./pic.js'), () => import('./draw.js')]) f().catch(() => {}) })
+}
+export const keyOf = w => w.way === 'pic' ? w.item : (roomPic.get(w.way + '/' + w.item) || w.way + '/' + w.item)
+import { PICS } from '../pics/index.js'
+const roomPic = new Map(); for (const p of PICS) for (const r of p.rooms || []) if (!roomPic.has(r.w + '/' + r.i)) roomPic.set(r.w + '/' + r.i, p.key)
+addEventListener('pageshow', e => { if (e.persisted) location.reload() })
+// 网断了一下，要用的那段代码没拿到：按了会没反应，所以说一声。再按还是拿不到（有的浏览器记着「拿不到」不肯再拿），就重开这一页，看到哪里、画到一半的都记着
+let missed = 0, leaving = false; addEventListener('pagehide', () => { leaving = true }); addEventListener('beforeunload', () => { leaving = true; setTimeout(() => { leaving = false }, 1500) })
+export function tell(text, ms = 4500) { let t = $('.toast'); if (!t) { t = el('div', 'toast'); t.setAttribute('role', 'status'); document.body.append(t) } t.textContent = text; t.classList.add('on'); clearTimeout(tell.t); tell.t = setTimeout(() => t.classList.remove('on'), ms) }
+addEventListener('unhandledrejection', e => { if (!/import|module|dynamically/i.test(e.reason?.message || '')) return; e.preventDefault(); if (leaving) return; if (++missed > 1 && navigator.onLine) return location.reload(); tell('没拿到，网断了吗？再按一次。') })
+boot()
+
+// ———— 没有网也打得开；请浏览器别随便清掉画 ————
+import { at as urlOf } from '../pics/index.js'
+if ('serviceWorker' in navigator && (location.protocol === 'https:' || location.port === '4173' || new URLSearchParams(location.search).has('sw'))) navigator.serviceWorker.register('sw.js', { updateViaCache: 'none' }).then(async () => {
+  const r = await navigator.serviceWorker.ready, app = matchMedia('(display-mode: standalone)').matches || navigator.standalone || location.hostname === 'localhost'
+  // 装到桌面以后：墙上的小图全部存好，没有网也看得到整面墙。没装的，只存眼前看过的这些。大图看过的才存
+  if (!navigator.connection?.saveData) setTimeout(() => r.active?.postMessage({ wall: app ? PICS.map(p => urlOf(p, 't')) : [...document.querySelectorAll('.wall img')].map(i => i.src) }), app ? 8000 : 2500)
+}).catch(e => console.warn('sw', e.message))
+navigator.storage?.persist?.().catch(() => {})

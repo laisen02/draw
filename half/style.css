@@ -1,0 +1,118 @@
+@font-face { font-family: Half; src: url(font/half.woff2) format('woff2'); font-weight: 100 900; font-display: swap }
+@view-transition { navigation: auto }
+::view-transition-old(root), ::view-transition-new(root) { animation-duration: .26s }
+:root { --ink: #1c368f; --soft: #5266a8; --old: #181716; --paper: #f4f6f3; --ly: 70vh; --stroke: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 8' preserveAspectRatio='none'%3E%3Cpath d='M1 4.6C12 3 22 5.4 34 4.2 48 3 58 5.6 70 4.2 82 3.2 90 5 99 3.6' fill='none' stroke='%231c368f' stroke-width='2' stroke-linecap='round' vector-effect='non-scaling-stroke'/%3E%3C/svg%3E") }
+* { box-sizing: border-box; margin: 0; padding: 0; -webkit-tap-highlight-color: transparent }
+html, body { height: 100%; overflow: hidden; background: var(--paper); overscroll-behavior: none }
+body { position: fixed; inset: 0; width: 100%; font: 400 18px/1.55 Half, "PingFang SC", "Noto Sans SC", "Microsoft YaHei", sans-serif; color: var(--ink); -webkit-text-size-adjust: 100%; -webkit-user-select: none; user-select: none; -webkit-touch-callout: none }
+[hidden] { display: none !important }
+button { font: inherit; color: inherit; background: none; border: 0; min-height: 44px; min-width: 44px; padding: 0 12px; cursor: pointer; touch-action: manipulation; white-space: nowrap; -webkit-user-select: none; user-select: none }
+button:focus-visible, a:focus-visible { outline: 2px solid var(--soft); outline-offset: -3px; border-radius: 6px }
+button:active { opacity: .55 }
+
+#room { position: absolute; inset: 0; overflow: hidden; touch-action: none }
+#cam, #who, #rest, #new, #old { position: absolute; left: 0; top: 0; width: 0; height: 0; transform-origin: 0 0 }
+#cam.move { transition: transform 1s cubic-bezier(.5, .05, .2, 1) }
+#cam canvas, #cam img { position: absolute; display: block; max-width: none; pointer-events: none; -webkit-user-drag: none }
+#rest { opacity: 0 }
+.peek #new { opacity: 0 }
+.peek #rest { opacity: 1 !important }
+#old .tip { opacity: 0; transition: opacity .5s }
+.live #old .tip { opacity: 1 }
+#pad { position: absolute; left: 0; top: 0; visibility: hidden; cursor: crosshair }
+.finger #pad { visibility: visible }
+.grab { cursor: grab }
+
+.q { font-size: 15px; color: var(--soft) }
+.go { font-size: 19px; font-weight: 500; padding: 0 14px; background: var(--stroke) no-repeat center calc(50% + 16px) / calc(100% - 28px) 8px }
+#home, #other { position: absolute; top: max(4px, env(safe-area-inset-top)); z-index: 5; font-size: 14px; padding: 0 16px }
+#home { left: 0 } #other { right: 0 }
+#say { position: absolute; left: 24px; right: 24px; top: 62px; min-height: 0; padding: 0; font-size: 22px; line-height: 1.5; letter-spacing: .02em; text-align: left; white-space: normal; text-wrap: balance; opacity: 0; transition: opacity .28s; z-index: 4; pointer-events: none; cursor: default }
+#say span { display: inline-block }
+#say.on { opacity: 1 } #say.tap { pointer-events: auto }
+#say:active { opacity: 1 }
+#low, #ground { display: contents }
+#note, .host #tiny { display: none }
+#acts { position: absolute; left: 10px; right: 10px; top: calc(var(--ly) + 22px); z-index: 5; opacity: 0; transition: opacity .3s; pointer-events: none }
+#acts.on { opacity: 1 } #acts.on button { pointer-events: auto }
+#acts .row { display: flex; align-items: center; gap: 4px 14px; flex-wrap: wrap }
+#acts .note { padding: 0 14px; font-size: 14px; color: var(--soft); line-height: 1.6 }
+#tiny { position: absolute; left: 10px; right: 10px; bottom: max(6px, env(safe-area-inset-bottom)); display: flex; gap: 2px; z-index: 5; opacity: 0; transition: opacity .3s; pointer-events: none }
+#tiny.on { opacity: 1 } #tiny.on button { pointer-events: auto }
+#tiny button { font-size: 14px }
+.finger #tiny::before { content: ""; position: absolute; left: -10px; right: -10px; top: -14px; bottom: -20px; background: linear-gradient(rgba(244, 246, 243, 0), var(--paper) 16px); z-index: -1 }
+#tiny .go { font-size: 18px; margin-left: auto } #tiny .off { visibility: hidden }
+.lefty #home { left: auto; right: 0 } .lefty #other { right: auto; left: 0 } .lefty #say { text-align: right } .lefty #acts .row, .lefty #tiny { flex-direction: row-reverse } .lefty #acts .note { text-align: right }
+.lefty #tiny .go { margin-left: 0; margin-right: auto }
+
+#shelf { position: absolute; inset: 0; z-index: 3; overflow-x: auto; overflow-y: hidden; -webkit-overflow-scrolling: touch; scrollbar-width: none; touch-action: pan-x; background: var(--paper) }
+#shelf::-webkit-scrollbar { display: none }
+#shelf .long { position: relative; height: 100% }
+#shelf .long > canvas { position: absolute; left: 0; pointer-events: none }
+#shelf .one { position: absolute; padding: 0; min-width: 0; overflow: visible }
+#shelf .one img { display: block; position: absolute; pointer-events: none; -webkit-user-drag: none }
+#shelf .one i { position: absolute; background: var(--paper); -webkit-mask-size: 100% 100%; mask-size: 100% 100% }
+#shelf .one svg { position: absolute; overflow: visible; pointer-events: none }
+#shelf .one path { fill: none; stroke: var(--ink); stroke-width: 2.4; stroke-linecap: round; stroke-linejoin: round; vector-effect: non-scaling-stroke }
+
+#sheet { position: absolute; inset: 0; background: var(--paper); z-index: 20; overflow-y: auto; -webkit-overflow-scrolling: touch; overscroll-behavior: contain; animation: up .32s cubic-bezier(.2, .7, .2, 1); touch-action: pan-y }
+@keyframes up { from { opacity: 0; transform: translateY(18px) } }
+#sheet .in { max-width: 760px; margin: 0 auto; padding: max(8px, env(safe-area-inset-top)) 24px 48px }
+#sheet .back { position: sticky; top: 0; margin-left: -12px; background: var(--paper); border-radius: 8px; z-index: 2 }
+#sheet h2 { font-size: 21px; font-weight: 500; line-height: 1.5; margin: 6px 0 8px }
+.fix { display: flex; align-items: center; gap: 14px; padding: 12px 0 }
+.fix svg { width: 27%; max-width: 170px; height: auto; flex: none; overflow: visible }
+.fix svg svg { overflow: hidden; width: auto; max-width: none }
+.fix path, .fix circle { fill: none; stroke: var(--ink); stroke-width: 9; stroke-linecap: round; stroke-linejoin: round }
+.fix .w { fill: var(--paper); stroke: none } .fix .t path { stroke-width: 5 }
+.fix p { font-size: 18px; flex: 1 } .fix p span { display: inline-block }
+.pic { margin: 8px 0 16px } .pic img { max-width: 100%; max-height: min(46vh, 420px); width: auto; height: auto; display: block }
+dl { font-size: 15px; line-height: 1.6; -webkit-user-select: text; user-select: text } dl div { display: flex; gap: 14px; padding: 4px 0 } dt { flex: 0 0 4.2em; color: var(--soft) } dd { flex: 1; overflow-wrap: anywhere; min-width: 0 }
+#sheet a { color: inherit; text-decoration-thickness: 1px; text-underline-offset: 3px }
+.more { margin-top: 20px; font-size: 13px; line-height: 1.7; color: var(--soft); overflow-wrap: anywhere } .more p + p { margin-top: 6px }
+
+@media (min-width: 700px) {
+  #say { left: 48px; right: 48px; font-size: 25px; top: 74px } #acts, #tiny { left: 34px; right: 34px } #home, #other { padding: 0 36px; font-size: 15px; top: 14px }
+  .go { font-size: 21px; background-position: center calc(50% + 18px) } .q { font-size: 16px } #tiny button { font-size: 15px } #tiny .go { font-size: 20px } #acts .note { font-size: 15px } #tiny { bottom: 14px }
+}
+@media (orientation: landscape) { #say { top: auto; bottom: calc(100% - var(--ly) + 40px); right: auto; width: 46vw } .lefty #say { left: auto; right: 48px } .finger ~ #low #say, body[data-mode=pick] #ground #say { bottom: auto; top: 62px } .lefty #say { left: auto; right: 48px } }
+@media (max-height: 480px) { #say { font-size: 20px } #acts { top: calc(var(--ly) + 6px) } #acts.on, #acts { display: flex; gap: 14px } .lefty #acts { flex-direction: row-reverse } #tiny { bottom: 0 } #home, #other { top: 0 } .go { font-size: 18px } #acts .note { display: none } }
+@media (max-width: 379px) { #say { font-size: 20px; top: 52px } #acts { top: calc(var(--ly) + 12px) } #acts .row { gap: 0 6px } }
+@media (prefers-reduced-motion: reduce) { #cam.move, #say, #acts, #tiny { transition-duration: .01s } #sheet { animation: none } }
+
+/* ———— 从那条线进来（body.host）：和家里那页同一本本子。样子抄 app/home/style.css ———— */
+.night { --soft: #3a4d8e }
+.host #room, .host #shelf { background: var(--paper) var(--tile, none) 0 0 / 360px 360px }
+.host #home, .host #by { position: absolute; top: max(6px, env(safe-area-inset-top)); left: 4px; right: auto; z-index: 5; font-size: 15px; padding: 0 18px }
+.host #by { left: auto; right: 4px }
+/* 线的下面是一整条：先是话，最底下是按钮。放不下一行，小字自己占上面一行；还放不下（字调得很大），这一条就能上下滚（.long） */
+.host #low { position: absolute; left: 0; right: 0; top: var(--ly); bottom: 0; z-index: 4; display: flex; flex-direction: column; padding: 0 14px; overflow: hidden auto; scrollbar-width: none; pointer-events: none }
+.host #low::-webkit-scrollbar { display: none }
+.host #low.long { pointer-events: auto; touch-action: pan-y; overscroll-behavior: contain }
+.host #low::before { content: ""; flex: 0 1 calc(26px + var(--hang, 0px)); min-height: 8px }
+.host #low::after { content: ""; flex: none; height: max(16px, calc(env(safe-area-inset-bottom) + 4px)) }
+.host #ground { display: block; flex: none; padding: 0 12px; pointer-events: none }
+.host #say { position: static; width: auto; font-size: 21px; line-height: 1.45; letter-spacing: .01em; min-height: 31px; text-wrap: wrap }
+.host #note { display: block; font-size: 14px; color: var(--soft); margin-top: 4px }
+.host #acts { position: static; display: flex; flex: none; flex-wrap: wrap; align-items: flex-end; justify-content: space-between; gap: 4px; margin-top: auto; padding-top: 6px }
+.host .quiet { display: flex; flex-wrap: wrap; min-width: 0 } .host .mains { display: flex; flex-wrap: wrap; justify-content: flex-end; margin-left: auto } .host .quiet:empty { display: none }
+.host .q { font-size: 16px }
+.host .go { font-size: 20px; font-weight: 400; background-position: center calc(50% + 17px); background-size: calc(100% - 26px) 8px }
+.host .finger ~ #low #acts { margin: auto -14px 0; padding: 14px 14px 0; background: linear-gradient(rgba(244, 246, 243, 0), var(--paper) 16px) } .host .finger ~ #low::after { margin: 0 -14px; background: var(--paper) }
+.host .one.wait > * { opacity: 0 }
+.host #sheet .in { max-width: 620px; padding: max(4px, env(safe-area-inset-top)) 26px 60px }
+.host #sheet .back { margin-left: -14px; min-height: 52px; padding-bottom: 6px; background: linear-gradient(var(--paper) 78%, transparent) }
+.host #sheet h2 { font-size: 25px; line-height: 1.4 }
+@media (min-width: 700px) {
+  .host #low { left: calc(var(--gx, 12vw) - 28px); right: 0 } .host #low::before { flex-basis: calc(34px + var(--hang, 0px)) } .host #low::after { height: 34px }
+  .host #ground { padding: 0 14px; max-width: 588px } .host #acts { justify-content: flex-start; gap: 4px 64px } .host .mains { margin-left: 0 }
+  .host #home, .host #by { font-size: 17px; padding: 0 30px; top: 14px }
+  .host #say { font-size: 27px } .host #note { font-size: 16px } .host .q { font-size: 18px } .host .go { font-size: 23px; background-position: center calc(50% + 19px) }
+}
+@media (max-width: 379px), (max-height: 700px) and (max-width: 500px) { .host #low::before { flex-basis: calc(18px + var(--hang, 0px) * .8) } .host #ground { padding: 0 8px } .host #say { font-size: 19px } .host #acts button { padding: 0 10px } }
+@media (max-width: 379px) { .host .q { font-size: 15px } }
+@media (max-height: 479px) and (min-width: 560px) {
+  .host #low { left: calc(var(--gx, 40px) - 28px); right: 16px } .host #low::before { flex-basis: calc(12px + var(--hang, 0px)); min-height: 4px } .host #low::after { height: 14px }
+  .host #ground { max-width: none } .host #say { font-size: 18px; min-height: 26px } .host #note { font-size: 13px; margin-top: 1px }
+  .host #acts { justify-content: space-between; gap: 4px 14px; padding-top: 0 } .host .mains { margin-left: auto } .host .go { font-size: 20px; background-position: center calc(50% + 17px) } .host .q { font-size: 16px }
+}

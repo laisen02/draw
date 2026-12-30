@@ -1,0 +1,2 @@
+// 选一个文件；不选就给 null
+export const pickFile = accept => new Promise(res => { const i = document.createElement('input'); i.type = 'file'; i.accept = accept; i.style.cssText = 'position:fixed;left:-99px;opacity:0'; document.body.append(i); let done = false; const fin = f => { if (done) return; done = true; i.remove(); res(f || null) }; i.onchange = () => fin(i.files[0]); i.addEventListener('cancel', () => fin(null)); i.click() })

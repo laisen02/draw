@@ -1,0 +1,31 @@
+{
+ "name": "画点什么",
+ "short_name": "画点什么",
+ "description": "看到一张喜欢的图，换一种画法，拿起笔。",
+ "lang": "zh-Hans",
+ "id": "./",
+ "start_url": "./index.html",
+ "scope": "./",
+ "display": "standalone",
+ "orientation": "any",
+ "background_color": "#f4f6f3",
+ "theme_color": "#f4f6f3",
+ "icons": [
+  {
+   "src": "home/icon-192.png",
+   "sizes": "192x192",
+   "type": "image/png"
+  },
+  {
+   "src": "home/icon-512.png",
+   "sizes": "512x512",
+   "type": "image/png"
+  },
+  {
+   "src": "home/icon-mask.png",
+   "sizes": "512x512",
+   "type": "image/png",
+   "purpose": "maskable"
+  }
+ ]
+}
