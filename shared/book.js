@@ -30,8 +30,10 @@ export const joinFinds = (A, B) => { const M = new Map(); for (const x of [...(A
 export const uid = () => Date.now().toString(36) + Math.random().toString(36).slice(2, 8)
 export async function put(w) {                   // 存一张（带字节的字段会分开放）
   const light = { ...w }; for (const b of BITS) { delete light[b]; light['has' + b[0].toUpperCase() + b.slice(1)] = !!w[b] }
-  await write(s => [s.works.put(light), ...BITS.map(b => w[b] ? s.bits.put(w[b], w.id + '.' + b) : s.bits.delete(w.id + '.' + b))]); return w.id
+  await write(s => [s.works.put(light), ...BITS.map(b => w[b] ? s.bits.put(w[b], w.id + '.' + b) : s.bits.delete(w.id + '.' + b))]); keepIt(); return w.id
 }
+// 真的存下一张了：请浏览器帮忙留着。没有问过的，手机空间不够的时候会整个被清掉。火狐会跳出来问人，就不问
+let asked = false; function keepIt() { if (asked || typeof navigator === 'undefined' || /Firefox/.test(navigator.userAgent)) return; asked = true; try { navigator.storage?.persist?.().catch(() => {}) } catch {} }
 const whole = (w, b) => { if (!w) return w; const o = { ...w }; BITS.forEach((k, i) => { o[k] = b[i] || null }); return o }
 export async function get(id) { const [w, ...b] = await run('readonly', s => [s.works.get(id), ...BITS.map(k => s.bits.get(id + '.' + k))]); return whole(w, b) }
 export const bit = (id, k) => run('readonly', s => s.bits.get(id + '.' + k))                          // 只要一张图：bit(id, 'thing')

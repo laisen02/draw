@@ -66,7 +66,7 @@ export function today(o, turn = 0) {
   const wide = (P, lo, hi, w, up) => best(P, lo, hi, w, up) || best(P, 1, hi, w, up) || mood === 'long' && best(P, 1, hi + 2, w, up) || (only || mood === 'long') && best(P, 1, hi, w, up, true) || undefined,          // 有一下午：先放宽难度，再放宽时间
     out = {}, why = q => q && { ...q, why: because(q.p, { L, works, picOf, visit }) || (mood === 'any' ? '今天随便挑的。' : `照着「${MOODS.find(m => m.id === mood)?.n || ''}」挑的。`) }          // 找不到差不多的，往容易的找，不往难的找
   // 第一次来：先请一张挑好的
-  if (!works.length && visit <= 1 && !turn && !L.want?.size && FIRST[mood]) { const p = pics.find(p => p.key === FIRST[mood][0]); if (p && !avoid.includes(p.key)) { used.add(p.key); out.first = { p, way: FIRST[mood][1], lv: 2, why: '第一张，从它开始。' } } }
+  if (!works.length && visit <= 1 && !turn && !L.want?.size && FIRST[mood]) { const p = pics.find(p => p.key === FIRST[mood][0]); if (p && !avoid.includes(p.key)) { used.add(p.key); out.first = { p, way: FIRST[mood][1], lv: 2, why: '拿一支圆珠笔、一个本子，从它开始。' } } }
   // 今天生日的画家：三个星期最多一次（太常来，就把主人喜欢的挤掉了：docs/research/26）
   if (mood === 'any' && !f.back && !round && visit > 5 && daysBetween(shown.born || 0, now) >= 20) { const d = new Date(now), md = String(d.getMonth() + 1).padStart(2, '0') + '-' + String(d.getDate()).padStart(2, '0'), b = Object.entries(BORN).find(([k]) => k.startsWith(md)), p = b && b[1].map(k => picOf(k)).find(p => p && ok(p) && fitWay(p, 1, Math.max(3, s), r)); if (p) { used.add(p.key); out.born = { p, ...fitWay(p, 1, Math.max(3, s), r), why: `今天是${b[0].slice(6)}的生日。` } } }
   // 接着的：上次画了简单版的，今天画完整的；同一种画风、同一样东西；这星期的题目

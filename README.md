@@ -1,6 +1,11 @@
-# 画点什么
+# 画点什么 · Drawn After
 
-看到一张喜欢的图，换一种画法，拿起笔。**打开：https://laisen02.github.io/draw/**
+[![北斋 1823 年的一只狐狸，尾巴是蓝色圆珠笔画的](hi/card.jpg)](https://laisen02.github.io/draw/hi/)
+
+**黑的是别人画的，蓝的是你画的。** 打开就给你一张图、一种画法，拿一支圆珠笔，照着画在自己的本子上。
+
+- 它是做什么的：https://laisen02.github.io/draw/hi/ （English: https://laisen02.github.io/draw/hi/en/ ）
+- 直接画：https://laisen02.github.io/draw/
 
 - 给刚开始画画的人：一支圆珠笔，一本本子，手机或平板放在旁边。两条线分开放：**照着画**（看到喜欢的就画），**学画**（日漫的人怎么画，一站一站）。
 - 手机、平板、电脑都能用。加到手机桌面，就像一个 app；看过的图，没有网也看得到。

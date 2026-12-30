@@ -8,7 +8,7 @@ import { at } from '../pics/index.js'
 import { img, cv, rnd, hash, clamp, MOUSE } from './kit.js'
 import { MANGA } from './manga.js'
 import { paintRestyle } from './restyle.js'
-export const INK = '#181716', PEN = '#1c368f', SOFT = '#8a98c4', PAPER = '#f4f6f3', PALE = '#c9cfd8'
+export const INK = '#181716', PEN = '#2447c4', SOFT = '#96938b', PAPER = '#f4f6f3', PALE = '#cfcdc4'
 
 // ———— 图 ————
 const caches = { big: [new Map(), MOUSE ? 9 : 4], small: [new Map(), MOUSE ? 60 : 40] }          // 大图一张要好几 MB，手机上只留最近几张
@@ -73,6 +73,7 @@ export function contour(g, I, b, color = INK, lw = 1.8) {
 const shapeOf = I => { const p = new Path2D(); return b => { const p = new Path2D(); for (const q of outline(I)) { q.forEach(([x, y], i) => i ? p.lineTo(b.x + x * b.w, b.y + y * b.h) : p.moveTo(b.x + x * b.w, b.y + y * b.h)); p.closePath() } return p } }
 
 // ———— 深浅：0 外形，1 几笔，2 完整，3 影子（照片才有）————
+const CALM = globalThis.matchMedia?.('(prefers-reduced-motion: reduce)'); let walked = null
 export const LEVEL = ['外形', '几笔', '完整', '影子']
 export const levels = p => [p.b ? 0 : -1, p.k ? 1 : -1, 2, p.x ? 3 : -1].filter(v => v >= 0)
 export const nearest = (p, lv) => { const L = levels(p); return L.includes(lv) ? lv : L.reduce((a, b) => Math.abs(b - lv) < Math.abs(a - lv) ? b : a) }
@@ -191,7 +192,8 @@ const P = {
     const b = fit(I, W, H, o.fit), r = { x: b.x + c.x * b.w, y: b.y + c.y * b.h, w: c.w * b.w, h: c.h * b.h }; g.save(); g.globalAlpha = .2; put(g, I.ink, b); g.restore(); g.save(); g.beginPath(); g.rect(r.x, r.y, r.w, r.h); g.clip(); put(g, I.ink, b); g.restore(); g.strokeStyle = PEN; g.lineWidth = Math.max(1.4, u(W, H)); g.strokeRect(r.x, r.y, r.w, r.h); return b },
   half(g, W, H, I, o) { const b = fit(I, W, H, o.fit), m = b.x + b.w * (o.mid ?? .5); g.save(); g.beginPath(); o.side ? g.rect(m, 0, W, H) : g.rect(0, 0, m, H); if (!o.whole) g.clip(); at_level(g, I, b, o.lv ?? 2); g.restore(); line(g, m, Math.max(2, b.y - 6), m, Math.min(H - 2, b.y + b.h + 6), PEN, Math.max(1.3, u(W, H) * .6), [u(W, H) * 2 + 2, u(W, H) * 2 + 4]); return b },
   flip(g, W, H, I, o) { const a = o.turn ?? 1, b = fit(I, W, H, o.fit); g.save(); g.translate(W / 2, H / 2); g.rotate(Math.PI * a); g.translate(-W / 2, -H / 2); at_level(g, I, b, o.lv ?? 2); g.restore(); return b },
-  one(g, W, H, I, o) { const b = fit(I, W, H, o.fit), lv = o.lv ?? nearest(I.p, 1); at_level(g, I, b, lv, PEN); const w = walkOf(I); { const s = onInk(I, lv, w ? along(w, 0) : { x: .5, y: 0 }); dot(g, b.x + s.x * b.w, b.y + s.y * b.h, Math.max(3, u(W, H) * 2.2)) } return b },
+  // 刚挑到它的时候，蓝点真的走一遍：线跟在后面长出来（两秒半，走完就停）
+  one(g, W, H, I, o) { const b = fit(I, W, H, o.fit), lv = o.lv ?? nearest(I.p, 1), w = walkOf(I), f = o.t == null || !w || CALM?.matches ? 1 : Math.min(1, (o.t % 9) / 2.5); if (f < 1) { const c = walked ||= document.createElement('canvas'), q = c.getContext('2d'); c.width = g.canvas.width; c.height = g.canvas.height; q.setTransform(g.getTransform()); at_level(q, I, b, lv, PEN); q.globalCompositeOperation = 'destination-in'; q.lineCap = q.lineJoin = 'round'; q.lineWidth = Math.min(b.w, b.h) * .4; const e = along(w, f); q.beginPath(); for (let i = 0; i <= e.i; i++) { const [x, y] = w.q[i]; i ? q.lineTo(b.x + x * b.w, b.y + y * b.h) : q.moveTo(b.x + x * b.w, b.y + y * b.h) } q.lineTo(b.x + e.x * b.w, b.y + e.y * b.h); q.stroke(); g.drawImage(c, 0, 0, W, H); dot(g, b.x + e.x * b.w, b.y + e.y * b.h, Math.max(3, u(W, H) * 2.2)); return b } at_level(g, I, b, lv, PEN); { const s = onInk(I, lv, w ? along(w, 0) : { x: .5, y: 0 }); dot(g, b.x + s.x * b.w, b.y + s.y * b.h, Math.max(3, u(W, H) * 2.2)) } return b },
   peek(g, W, H, I, o) { const b = fit(I, W, H, o.fit), k = o.cover ?? (o.t == null ? .6 : peekAt(o.t)); at_level(g, I, b, o.lv ?? 2); if (k > 0) { const h = (b.h + 24) * k, y = b.y - 12; g.save(); g.shadowColor = 'rgba(30,40,80,.22)'; g.shadowBlur = 12; g.shadowOffsetY = 3; g.fillStyle = '#e9edf5'; g.fillRect(b.x - 12, y, b.w + 24, h); g.restore(); g.strokeStyle = SOFT; g.lineWidth = 1; g.strokeRect(b.x - 12, y, b.w + 24, h) } return b },
   slow(g, W, H, I, o) { const b = fit(I, W, H, o.fit), w = walkOf(I); if (!w) { at_level(g, I, b, 2); return b } const f = o.f ?? (o.t == null ? .42 : (o.t % 16) / 14); if (o.lv > 0) { g.save(); g.globalAlpha = .16; at_level(g, I, b, o.lv); g.restore() } else contour(g, I, b, PALE, Math.max(1.2, u(W, H) * .5)); const e = along(w, f); g.strokeStyle = PEN; g.lineWidth = Math.max(1.8, u(W, H) * .8); g.lineJoin = g.lineCap = 'round'; g.beginPath(); for (let i = 0; i <= e.i; i++) { const [x, y] = w.q[i]; i ? g.lineTo(b.x + x * b.w, b.y + y * b.h) : g.moveTo(b.x + x * b.w, b.y + y * b.h) } g.lineTo(b.x + e.x * b.w, b.y + e.y * b.h); g.stroke(); dot(g, b.x + e.x * b.w, b.y + e.y * b.h, Math.max(3.6, u(W, H) * 2)); return b },
   fast(g, W, H, I, o) { const n = 4, wide = W > H * 1.15, cw = wide ? W / 4 : W / 2, ch = wide ? H : H / 2, T = ['两分钟', '一分钟', '三十秒', '十五秒'], lv = [2, 1, 1, 0].map(v => nearest(I.p, v)); for (let i = 0; i < n; i++) { const x = wide ? i * cw : i % 2 * cw, y = wide ? 0 : (i >> 1) * ch, small = cw < 60, b = fit(I, cw, ch - (small ? 0 : 20), { pad: .1, k: [1, .92, .82, .7][i] }); g.save(); g.translate(x, y); g.globalAlpha = o.now == null || o.now === i ? 1 : .25; at_level(g, I, b, lv[i], i ? PEN : INK, small ? 1 : 0); if (!small) { g.fillStyle = PEN; g.font = '14px Line, sans-serif'; g.textAlign = 'center'; g.fillText(T[i], cw / 2, ch - 6) } g.restore() } return { x: 0, y: 0, w: W, h: H } },
@@ -217,7 +219,7 @@ const P = {
   missing(g, W, H, I, o) { const b = fit(I, W, H, { pad: .07, k: .86, x: 0 }); at_level(g, I, b, 2); const r = u(W, H) * 13, x = Math.min(W - r - 4, b.x + b.w + r * .2), y = b.y + b.h * .42; g.save(); g.strokeStyle = PEN; g.lineWidth = Math.max(1.4, u(W, H) * .7); g.setLineDash([u(W, H) * 1.5 + 2, u(W, H) * 2 + 3]); g.lineCap = 'round'; g.beginPath(); g.arc(x, y, r, 0, 7); g.stroke(); g.restore(); return b },
   cup(g, W, H, I) { const y = H * .5, s = Math.min(W * .3, H * .4), x = W / 2 - s * .15; g.save(); g.strokeStyle = PEN; g.lineWidth = Math.max(1.6, u(W, H) * .8); g.lineCap = 'round'; g.beginPath(); g.ellipse(x, y, s, s * .22, 0, 0, 7); g.moveTo(x - s, y); g.lineTo(x - s * .8, H * .93); g.quadraticCurveTo(x, H * .99, x + s * .8, H * .93); g.lineTo(x + s, y); g.moveTo(x + s * .96, y + s * .3); g.bezierCurveTo(x + s * 1.6, y + s * .2, x + s * 1.5, y + s * .95, x + s * .86, y + s * .85); g.stroke(); g.restore(); const k = Math.min(W * .56 / I.w, H * .47 / I.h), b = { x: x - I.w * k / 2, y: y - I.h * k + s * .12, w: I.w * k, h: I.h * k }; at_level(g, I, b, 2); return b },
   line(g, W, H, I) { const y = H * .8, k = Math.min(W * .5 / I.w, H * .62 / I.h), b = { x: W * .3, y: y - I.h * k, w: I.w * k, h: I.h * k }; g.save(); g.strokeStyle = PEN; g.lineWidth = Math.max(1.4, u(W, H) * .7); g.beginPath(); g.moveTo(0, y + 2); for (let x = 0; x <= W; x += W / 12) g.lineTo(x, y + Math.sin(x / W * 9) * u(W, H) * .8); g.stroke(); g.restore(); at_level(g, I, b, 2); return b },
-  paper(g, W, H, I) { const b = fit(I, W, H, { pad: .16 }); g.save(); g.translate(W / 2, H / 2); g.rotate(-.06); g.translate(-W / 2, -H / 2); g.fillStyle = '#fff'; g.strokeStyle = SOFT; g.lineWidth = 1; g.fillRect(W * .1, H * .07, W * .8, H * .86); g.strokeRect(W * .1, H * .07, W * .8, H * .86); for (let i = 1; i < 6; i++) line(g, W * .1, H * (.07 + i * .143), W * .9, H * (.07 + i * .143), '#dfe4ef', 1); at_level(g, I, b, 1, PEN); g.restore(); return b },
+  paper(g, W, H, I) { const b = fit(I, W, H, { pad: .16 }); g.save(); g.translate(W / 2, H / 2); g.rotate(-.06); g.translate(-W / 2, -H / 2); g.fillStyle = '#fff'; g.strokeStyle = SOFT; g.lineWidth = 1; g.fillRect(W * .1, H * .07, W * .8, H * .86); g.strokeRect(W * .1, H * .07, W * .8, H * .86); for (let i = 1; i < 6; i++) line(g, W * .1, H * (.07 + i * .143), W * .9, H * (.07 + i * .143), '#dbdad3', 1); at_level(g, I, b, 1, PEN); g.restore(); return b },
 }
 // 老书里没有分步的图，自己分：外形 → 几笔 → 完整 → 加影子（照片才有）。每一步新加的是蓝的
 Object.assign(P, MANGA, { restyle: paintRestyle })          // 漫画的画法：话泡、集中线、小记号、四格
@@ -251,7 +253,7 @@ function fresh(I, now, was) {
 }
 export const topOf = I => { const w = walkOf(I); return w ? { x: w.q[0][0], y: w.q[0][1] } : { x: .5, y: .04 } }
 export const patFor = p => PATS[hash(p.key) % PATS.length].id
-export const MOVES = new Set(['steps', 'peek', 'slow'])
+export const MOVES = new Set(['steps', 'peek', 'slow', 'one'])
 export function paint(way, g, W, H, I, o = {}) { return (P[way] || P.copy)(g, W, H, I, o) }
 // 在一张画布上画一次（自己管清晰度）
 export function show(c, way, I, o = {}, k = Math.min(2.5, devicePixelRatio || 1)) { const W = c.clientWidth, H = c.clientHeight; if (!W || !H || !I) return null; k = Math.min(k, Math.sqrt(12e6 / (W * H)))          // iPhone 的画布最多 1677 万点，超过会变成空白

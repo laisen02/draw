@@ -6,7 +6,7 @@ import { picOf } from '../pics/index.js'
 
 const ss = { get(k) { try { return sessionStorage.getItem(k) } catch { return null } }, set(k, v) { try { v == null ? sessionStorage.removeItem(k) : sessionStorage.setItem(k, v) } catch {} } }
 const ICON = {
-  now: ['M4.500 6h15v13.500h-15zM4.500 10h15M8.500 3.800v3.600M15.500 3.800v3.600', 'M9 14.600l2.200 2.200 4-4.200'],
+  now: ['M5.2 3.8h13.6v16.4H5.2z', 'M8 13.4c1.4-2.6 2.6-2.6 4-.2s2.6 2.4 4-.2'],
   learn: ['M12 5.200C9.600 3.600 6.600 3.600 4 4.600v13.600c2.600-1 5.600-1 8 .6 2.400-1.600 5.400-1.600 8-.6V4.600c-2.600-1-5.600-1-8 .6zM12 5.200v13.600'],
   look: ['M4 5.2h6.4v8H4zM13.6 5h6.2v5.4h-6.2zM13.8 13.6h6v5.6h-6zM4.2 16.2h6.2v3H4.2z'],
   style: ['M12 4.400a7.600 7.600 0 1 0 0 15.200 7.600 7.600 0 0 0 0-15.200z', 'M12 4.400v15.200', 'M8.600 10.200v1.200M14.400 10.800a1.600 1.600 0 1 1 3.200 0', 'M7.800 14.600c1.200 1.500 2.600 1.900 4.200 1.900M12 16.500l1.500-1.700 1.400 1.200 1.500-1.700'],
@@ -90,7 +90,7 @@ addEventListener('keydown', e => {
 
 // ———— 开机 ————
 // 保险箱自己放、自己拿：开机的时候接着的，或者刚刚才连上
-let boxed = false; export function boxOn(ms = 0, f = false) { const go = (ms, f) => import('./box.js').then(m => m.quiet(ms, f)).catch(() => {}); if (ms) go(ms, f); if (boxed) return; boxed = true; addEventListener('online', () => go(1500, true)); addEventListener('ddx-done', () => go(15000, true)); document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'visible') go(1500) }) }
+const first = location.search; let boxed = false; export function boxOn(ms = 0, f = false) { const go = (ms, f) => import('./box.js').then(m => m.quiet(ms, f)).catch(() => {}); if (ms) go(ms, f); if (boxed) return; boxed = true; addEventListener('online', () => go(1500, true)); addEventListener('ddx-done', () => go(15000, true)); document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'visible') go(1500) }) }
 async function boot() {
   await store.load().catch(e => console.warn('画本没打开', e)); let was = null; try { was = JSON.parse(ss.get('ddx-at')) } catch {} const id = ss.get('ddx-new'); ss.set('ddx-new', null); ss.set('ddx-saved', null); ss.set('ddx-box', null)
   const back = was && Date.now() - was.at < 36e5; if (back && was.wall) (await import('./wall.js')).recall(was.wall); await go(id ? 'now' : back && was.tab || 'now', { scroll: back && !id ? was.y : 0 })
@@ -98,6 +98,7 @@ async function boot() {
   // 画到一半，手机把这一页收走了：打开就回到那一张、那一步
   else if (was?.draw && Date.now() - was.at < 3 * 36e5 && picOf(was.draw.p)) { const { p, ...o } = was.draw; (await import('./draw.js')).openDraw({ p: picOf(p), ...o }) }
   else if (back && performance.getEntriesByType('navigation')[0]?.type !== 'navigate') { const F = [async () => was.sty?.id && (await import('./styles.js')).openStyle(was.sty.id), async () => was.pic && picOf(was.pic.key) && (await import('./pic.js')).openPic(was.pic.key, was.pic)]; for (const f of was.up ? F.reverse() : F) await f() }
+  const Q = new URLSearchParams(location.search), qp = Q.get('p') && picOf(Q.get('p')), qc = Q.has('credits'); if (qp || qc) { ['p', 'w', 'credits'].forEach(k => Q.delete(k)); history.replaceState(history.state, '', location.pathname + (Q.size ? '?' + Q : '')); if (qp) { const { wayOf } = await import('./verbs.js'), w = new URLSearchParams(first).get('w'); await (await import('./draw.js')).openDraw({ p: qp, way: wayOf(w) && !wayOf(w).room && w !== 'learn' ? w : 'copy' }) } else { await go('mine'); (await import('./people.js')).openWho() } }
   document.documentElement.classList.add('ready')
   // 空下来就把「打开一张」「开始画」要用的先拿好：第一次点也快；网慢的时候不会等了又走开、过一会儿自己跳出来
   store.meta.get('vault').then(c => c && boxOn(5000)).catch(() => {})          // 接了保险箱的，自己放、自己拿；没接的，这段什么都不做

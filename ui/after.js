@@ -14,12 +14,13 @@ import { cast } from './tale.js'
 import { ask as askNow } from './grow.js'
 import { track } from './plan.js'
 import { kin } from './find.js'
+import { duet, saveBtn } from './duet.js'
 
 export function openAfter(w) {
-  const p = picOf(keyOf(w)), root = el('div', 'after'), has = w.how !== 'none' && !!(w.hasThing || w.thing), two = el('div', 'two'); stale('mine'); const P = page(root, { name: 'afterp', back: '回去', right: [btn('今天到这里', () => closeAll(), 'end-now')] }); P.back.hidden = true          // 「回去」和「今天到这里」去的是同一个地方，留一个就好
+  const p = picOf(keyOf(w)), root = el('div', 'after'), has = w.how !== 'none' && !!(w.hasThing || w.thing), both = has && p && !(w.extra?.learn && !w.extra.see), two = both ? duet(w, p) : el('div', 'two'); stale('mine'); const P = page(root, { name: 'afterp', back: '回去', right: [btn('今天到这里', () => closeAll(), 'end-now')] }); P.back.hidden = true          // 「回去」和「今天到这里」去的是同一个地方，留一个就好
  
-  if (has) two.append(mineOf(w)); if (p) { const i = new Image(); i.src = at(p); i.alt = p.n; i.className = has ? 'was' : ''; const t = signOf(p), R = w.extra?.learn && !w.extra.see; if (!R) two.append(t ? el('div', 'held', i, signed(t)) : i); if (p.mine && p.url.p) { const o = new Image(); o.src = p.url.p; o.alt = '原来的照片'; o.className = 'orig'; two.append(o); two.classList.add('three') } }          // 照着自己的照片画的：你的画、那张线、原来的照片，三样一起看
-  root.append(el('h1', '', has ? w.extra?.learn && !w.extra.see ? '收好了。' : '放在一起看看。' : '记下了，它在你的本子里。'), two)
+  if (!both) { if (has) two.append(el('div', 'leaf', mineOf(w))); if (p) { const i = new Image(); i.src = at(p); i.alt = p.n; i.className = has ? 'was' : ''; const t = signOf(p), R = w.extra?.learn && !w.extra.see; if (!R) two.append(t ? el('div', 'held', i, signed(t)) : i); if (p.mine && p.url.p) { const o = new Image(); o.src = p.url.p; o.alt = '原来的照片'; o.className = 'orig'; two.append(o); two.classList.add('three') } } }          // 照着自己的照片画的：你的画、那张线、原来的照片，三样一起看
+  root.append(el('h1', '', has ? w.extra?.learn && !w.extra.see ? '收好了。' : '放在一起看看。' : '记下了，它在你的本子里。'), two, both ? el('div', 'acts keep1', saveBtn(w, p)) : '')
   if (!has) root.append(el('p', 'note', MOUSE ? '以后想补一张照片，去「我的」点它。' : '以后想补拍，去「我的」点它。'))
   if (w.extra?.learn) { learned(w, root, two).catch(e => console.warn(e)); return P }
   if (!p) return P
@@ -34,7 +35,7 @@ export function openAfter(w) {
 // 画完最多问一句，三个小按钮，不按也行：问「下次要什么」，不问「画得怎样」。只在答案会改变明天的时候问（grow.js 的 ask）
 async function nextTime(w, root) {
   const [W, asks] = await Promise.all([store.works(), store.small.get('asks', [])]), log = track({ works: W, sig: store.st.sig, asks, picOf, now: Date.now() }); if (!askNow({ log, mood: store.st.mood || 'any', min: w.extra?.mins || 10, asks }) || !root.isConnected) return; const a = { at: Date.now() }; asks.push(a); const save = () => store.small.set('asks', asks.slice(-200)); save()
-  const box = el('section', 'rel next3', el('p', '', '下次想要：'), el('div', 'acts', ...[['容易一点', -1], ['这样就好', 0], ['难一点', 1]].map(([n, v]) => btn(n, () => { a.say = v; save(); box.replaceChildren(el('p', 'note', v ? '好，下次给你' + n + '的。' : '好，就照这样。')) })))); root.children[1]?.after(box)
+  const box = el('section', 'rel next3', el('p', '', '下次想要：'), el('div', 'acts', ...[['容易一点', -1], ['这样就好', 0], ['难一点', 1]].map(([n, v]) => btn(n, () => { a.say = v; save(); box.replaceChildren(el('p', 'note', v ? '好，下次给你' + n + '的。' : '好，就照这样。')) })))); (root.querySelector('.keep1') || root.children[1])?.after(box)
 }
 // 盖起来画过的那一样：画得出来吗？答了，就知道隔多久再请它回来
 function could(w, real = false) { const box = el('section', 'rel next3', el('p', '', real ? '不看，画得出来吗？' : '不看图，画得出来吗？'), el('div', 'acts', ...[['还不行', -1], ['差不多', 0], ['可以了', 1]].map(([n, v]) => btn(n, async e => { const t = e.currentTarget; try { await store.mark(w.id, { ok: v }) } catch (x) { console.warn(x); t.textContent = '没记上，再按一次'; return } w.extra.ok = v; stale('learn', 'mine'); box.replaceChildren(el('p', 'note', v < 0 ? '好，过几天再来一次。' : v ? '好，隔一阵子再请它回来。' : '好，过一阵子再来。')) })))); return box }

@@ -12,6 +12,7 @@ import { STORIES, storyFor } from './manga.js'
 import { BUILD } from './guide.js'
 import { others, like, sty, bitsOf, strip } from './restyle.js'
 import * as store from './store.js'
+import { byline } from './duet.js'
 import { page, closeAll, stale, tell } from './app.js'
 const HAND = MOUSE ? '用鼠标画' : '用手指画', SHOOT = MOUSE ? '选一张照片' : '拍下来'
 
@@ -24,7 +25,8 @@ export async function openDraw({ p, way, lv = way === 'one' ? 1 : 2, opt = {}, n
   const P = page(root, { name: 'draw', title: el('span', 'name', opt.d?.t || w.n), right: [hand], onclose() { saveHalf(); over = true; cancelAnimationFrame(raf); keepAwake(false); removeEventListener('pagehide', saveHalf); document.removeEventListener('visibilitychange', hide); stale('mine') }, keys: e => { if (e.key === ' ' || e.key === 'ArrowRight') { act(1); return true } if (e.key === 'ArrowLeft') { act(-1); return true } if (/^[zZ]$/.test(e.key) && pen) { pen.undo(); return true } return false }, state: () => ({ p: p.key, way, ...now() }) })
   const goal = el('div', 'goal', el('canvas'), el('span', '', '画完是这样')); goal.hidden = true; stage.append(goal); const hide = () => { if (document.visibilityState === 'hidden') saveHalf() }; addEventListener('pagehide', saveHalf); document.addEventListener('visibilitychange', hide)          // 手机可能随时把这一页收走
   setTimeout(() => import('../shared/photo.js').catch(() => {}), 1500)          // 先把拍照的拿好：按了再拿，慢的时候相机出不来
-  const pickBox = el('div', 'pick-box'); pickBox.hidden = true; root.append(stage, say, pickBox, padBox, foot); keepAwake(true); sit(); store.half.get(p.key, way, HID) && toPad(true)
+  const pickBox = el('div', 'pick-box'); pickBox.hidden = true; root.append(stage, say, pickBox, padBox, foot); keepAwake(true); sit(); store.works().then(L => { if (!L.length && !over && !store.st.sig.some(s => s.t === 'done')) root.prepend(el('p', 'note onpaper', '拿一支圆珠笔、一个本子，画在纸上。' + (MOUSE ? '电脑' : '手机') + '只是给你看图。')) }).catch(() => {});          // 第一次来的人：不知道是画在纸上的
+  store.half.get(p.key, way, HID) && toPad(true)
 
   // ———— 每种画法 ————
   const M = {
@@ -116,7 +118,8 @@ export async function openDraw({ p, way, lv = way === 'one' ? 1 : 2, opt = {}, n
     if (onScreen) acts.append(btn('就是它', () => save({ how: 'finger', ink: pen.ink({ trim: true, scale: 3 }).canvas }), 'main'), btn('再画一会儿', () => Q.close()))
     else acts.append(btn(SHOOT, shoot, 'main'), btn('不拍，记一下就好', () => save({ how: 'none' })), has ? btn('留下刚才在屏幕上画的', () => save({ how: 'finger', ink: pen.ink({ trim: true, scale: 3 }).canvas })) : '', btn('还没画完，先放着', () => { closeAll() }, 'q'))
     const now = onScreen ? pen.ink({ trim: true, scale: 2 }).canvas : new Image(); if (onScreen) now.className = 'now'; else if (S.d && !store.drillPic(S.d, p.key, S.i)) now.hidden = true; else { now.className = 'ref'; now.src = at(p); now.alt = p.n }
-    box.append(now, onScreen ? '' : signed(signOf(p)), el('h1', '', onScreen ? '留下来？' : '画在本子里了？'), !onScreen && MOUSE ? el('p', 'note', '先用手机拍，再传到电脑上选。') : '', acts, msg); const Q = page(box, { name: 'donep', back: '接着画', onclose: () => { ending = false } })
+    // 上面是别人画的，下面那张白纸等着放你的
+    const them = onScreen || now.hidden ? '' : el('p', 'by', signOf(p) ? signed(signOf(p)) : byline(p)); box.append(...(onScreen ? [el('div', 'leaf', now)] : [now, them]), el('div', onScreen ? 'ask1' : 'leaf ask1', el('h1', '', onScreen ? '留下来？' : '画在本子里了？'), !onScreen && MOUSE ? el('p', 'note', '先用手机拍，再传到电脑上选。') : '', acts, msg)); const Q = page(box, { name: 'donep', back: '接着画', onclose: () => { ending = false } })
   }
   // 等图来。放在最后：图还没到的时候，上面那些按钮已经能按了，要用到的东西都得先准备好
   line(way === 'learn' ? S.d.say[S.rule || 0] : told(w.say || w.l, p)); if (!['peek', 'flip', 'half', 'piece', 'learn'].includes(way)) look(p, 'small').then(q => { if (q && !I && !over) show(c, 'copy', q, { lv: 2, fit: { pad: .05 } }, Math.min(2, devicePixelRatio || 1)) }).catch(() => {}); setTimeout(() => { if (!I && !over) line('清楚的那张还在路上。') }, 1500)          // 网慢的时候：先放小图，先看得到要做什么

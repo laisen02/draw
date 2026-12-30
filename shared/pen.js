@@ -1,7 +1,7 @@
 // 手边没有纸笔时，用手指（或触控笔、鼠标）在屏幕上画，手感像圆珠笔。
-// const pen = ballpoint(canvas, {color:[38,66,170], width:2.1}); pen.undo(); pen.empty; pen.ink() → 只有墨的画布
+// const pen = ballpoint(canvas, {color:[36,71,196], width:2.1}); pen.undo(); pen.empty; pen.ink() → 只有墨的画布
 export function ballpoint(canvas, opt = {}) {
-  let color = opt.color || [38, 66, 170]; const base = opt.width || 2.1
+  let color = opt.color || [36, 71, 196]; const base = opt.width || 2.1
   const dpr = Math.min(3, devicePixelRatio || 1); let strokes = [], cur = null, g, W = 0, H = 0
   canvas.style.touchAction = 'none'; canvas.style.userSelect = 'none'; canvas.style.webkitUserSelect = 'none'
   const fit = () => {
