@@ -32,7 +32,7 @@ export const again = () => { if (!src) home() }
 
 function home(msg = '') {
   at = 'home'; deep(); const M = store.st.my.map(p => picOf('my/' + p.id)).filter(Boolean), keep = left && el('p', 'note', '刚才那张还没留下。', btn('接着看它', () => { ({ src, got } = left); left = null; result() }, 'alt')); if (keep) keep.lastChild.style.marginLeft = '10px'
-  root.replaceChildren(el('h1', '', '照片和截图，变成线'), el('p', 'lead', '你的杯子、你的猫、窗外的树；喜欢的漫画、动画，截一张也行。变好了，就和墙上的图一样，想怎么画都行，还能换画风。'), cups(), el('div', 'acts', btn(MOUSE ? '选一张照片' : '拍一张，或选一张', pick, 'main')), el('p', 'note tell', msg), keep || '', el('p', 'note', '照片和截图只在这台设备里变，不上传。第一次要先下载大概 11 MB。'))
+  root.replaceChildren(el('h1', '', '照片和截图，变成线'), el('p', 'lead', '你的杯子、你的猫、窗外的树；喜欢的漫画、动画，截一张也行。变好了，就和墙上的图一样，想怎么画都行，还能换画风。'), cups(true), el('div', 'acts', btn(MOUSE ? '选一张照片' : '拍一张，或选一张', pick, 'main')), el('p', 'note tell', msg), keep || '', el('p', 'note', '照片和截图只在这台设备里变，不上传。第一次要先下载大概 11 MB。'))
   if (M.length) root.append(el('section', 'rel', el('h2', '', '变过的'), el('div', 'row wrap', ...M.map(p => tile(p, M.map(x => x.key))))))
   engine().then(m => m.ready()).catch(e => console.warn(e)); import('../shared/photo.js').catch(() => {})          // 主人还在挑照片的时候，先准备好
 }

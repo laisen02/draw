@@ -188,3 +188,6 @@ svg { width: 26px; height: 26px; fill: none; stroke: currentColor; stroke-width:
 @media (min-width: 760px) and (orientation: landscape) and (min-height: 541px) { .hands { display: block } .desk.withpad.lefty .pad { grid-column: 1; margin: 0 0 0 24px } .desk.withpad.lefty .stage, .desk.withpad.lefty .line, .desk.withpad.lefty .pick-box { grid-column: 2 } .desk.withpad.lefty .stage { grid-row: 1 } .desk.withpad.lefty .line { grid-row: 2 } }
 @media (orientation: landscape) and (max-height: 540px) { .hands { display: block } .desk.withpad.lefty { grid-template-columns: minmax(0, 1.2fr) minmax(0, .8fr) 176px } .desk.withpad.lefty .pad { grid-column: 1 } .desk.withpad.lefty .stage { grid-column: 2 } }
 img.no { visibility: hidden }
+/* 照片首页：最前面一对例子，动画图 → 线 */
+.cups.shot .to { margin-right: 22px } @media (min-width: 760px) { .cups.shot { flex-wrap: wrap; row-gap: 22px; padding-top: 8px } .cups.shot .cupone img { height: 168px; width: auto } .place.photo:has(> .cups.shot) { display: flex; flex-direction: column } .place.photo > .acts, .place.photo > .tell { order: 1 } .place.photo > .cups { order: 2 } .place.photo > .note:not(.tell) { order: 3; padding-top: 14px } .place.photo > .rel { order: 4 } } @media (min-width: 1340px) { .cups.shot .cupone img { height: 190px } }
+.below .read { padding: 0 0 12px }

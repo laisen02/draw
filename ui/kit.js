@@ -74,3 +74,6 @@ export function jumper(S) {
 export const retry = i => { const u = i.src; i.onerror = () => { i.classList.add('no'); addEventListener('online', () => { i.classList.remove('no'); i.src = u + (u.includes('?') ? '&' : '?') + 'r=' + Date.now() }, { once: true }) }; return i }
 // 右上角的例子没拿到：f 是网回来以后要做的事
 export const later = f => addEventListener('online', () => setTimeout(f, 300), { once: true })
+// 少见的字怎么念：图的名字、画的人里面有，就在下面写一行小字
+const READ = Object.fromEntries('鼬 yòu,鼹 yǎn,鹭鸶 lù sī,鹭 lù,鳗 mán,鸢 yuān,堇 jǐn,绺 liǔ,罂 yīng,扈 hù,抟 tuán,鹌鹑 ān chún,鸬鹚 lú cí,水黾 shuǐ mǐn,鹳 guàn,鹈鹕 tí hú,馗 kuí,噘 juē,粄 bǎn,擀 gǎn,安汶 ān wèn,犰狳 qiú yú,钹 bó,狮鹫 shī jiù,鬣 liè,暹 xiān,摞 luò,蟾 chán,蜥蜴 xī yì,匕 bǐ,棕榈 zōng lǘ,骷髅 kū lóu,髻 jì,蕨 jué,斗笠 dǒu lì,豚 tún,漩 xuán,骰 tóu,瀬 lài,锹形蕙斋 qiāo xíng huì zhāi,仙厓 xiān yá,耳鳥斎 ěr niǎo zhāi,洪绶 hóng shòu,马骀 mǎ tái,高畠 gāo tián,泷泽 lóng zé,河豚 hé tún,浣熊 huàn xióng,蚱蜢 zhà měng'.split(',').map(x => { const i = x.indexOf(' '); return [x.slice(0, i), x.slice(i + 1)] })), RK = Object.keys(READ).sort((a, b) => b.length - a.length)
+export const reading = (...T) => { const out = []; for (let t of T) for (const k of RK) if ((t || '').includes(k)) { t = t.split(k).join('　'); if (!out.some(x => x[0] === k)) out.push([k, READ[k]]) } return out.map(([k, v]) => `「${k}」念 ${v}`).join('，') }

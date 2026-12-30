@@ -29,7 +29,8 @@ export const styled = (x, list) => { const t = tile(x.p, list); $('.cap', t)?.re
 
 // 同一个杯子，六种画风：一眼就懂画风是什么。照片那一页也用它
 export const CUPS = [['manga', '日漫'], ['comic', '欧美漫画'], ['clean', '干净的线'], ['wood', '老版画'], ['cross', '交叉线'], ['stip', '只用点']]
-export function cups() { const r = el('div', 'row cups'), one = (src, n) => { const d = el('div', 'cupone'), i = new Image(); i.src = 'photo/demo/' + src + '.webp'; i.alt = n; retry(i); d.append(i, el('small', '', n)); r.append(d) }; one('photo', '一杯茶'); for (const [k, n] of CUPS) one('s-' + k, n); return roll(r) }
+//   shot：最前面加一对「彩色的动画图 → 变成的线」。那张线是这个网页自己变的，没有人动过（图：东北俊子，官方公开给大家用的）
+export function cups(shot = false) { const r = el('div', 'row cups' + (shot ? ' shot' : '')), one = (src, n) => { const d = el('div', 'cupone'), i = new Image(); i.src = 'photo/demo/' + src + '.webp'; i.alt = n; retry(i); d.append(i, el('small', '', n)); r.append(d) }; if (shot) { one('s-anime', '一张动画图'); one('s-animeline', '几秒后，变成线'); r.lastChild.classList.add('to') } one('photo', '一杯茶'); for (const [k, n] of CUPS) one('s-' + k, n); return roll(r) }
 // 画画的人都知道、可是没有人告诉过你的几件事（出处在 docs/research/11 第四节）
 const TIPS = [
   ['印出来的线，本来没有那么细', '漫画家画在很大的纸上，印书的时候才缩小。照着画，就放大来画，不要跟书上比谁的线细。'],

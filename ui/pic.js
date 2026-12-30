@@ -1,5 +1,5 @@
 // 点开一张图：整页。左右换图；下面是谁画的、像它的。
-import { $, el, btn, roll, mem, MOUSE, licence, allow } from './kit.js'
+import { $, el, btn, roll, mem, reading, MOUSE, licence, allow } from './kit.js'
 import { PICS, SRC, picOf } from '../pics/index.js'
 import { Easel, carry } from './easel.js'
 import * as store from './store.js'
@@ -42,6 +42,7 @@ function own(p) {
 function about(p, turnTo) {
   const s = SRC[p.src], out = []; if (p.mine) out.push(el('p', 'src', '你自己的照片，' + new Date(p.at).toLocaleDateString('zh-CN', { month: 'long', day: 'numeric' }) + '变成线的。照片没有离开这台设备。'), own(p))
   if (s) { const d = el('details', 'src'), w = (s.full || s.who) + (s.when ? '，' + s.when : ''); d.append(el('summary', '', w + '　' + s.tool), el('p', '', [s.artist, s.title].filter(Boolean).join('　')), allow(s.licence) ? el('p', 'allow', allow(s.licence)) : '', el('p', '', ...[s.holder, licence(s.licence), s.changed && '我们改了：' + s.changed].filter(Boolean).flatMap((x, i) => i ? ['　', x] : [x]))); const made = [p.k === 1 && '「几笔」', p.b && '「外形」'].filter(Boolean).join('和'); if (made) d.append(el('p', '', made + '是程序照着原画描的，不是画家画的。')); const a = el('a', '', '看原来的那一页'); a.href = p.at || s.url; a.target = '_blank'; a.rel = 'noopener noreferrer'; if (a.href) d.append(el('p', '', a)); out.push(d) }
+  const say = !p.mine && reading(p.n, s?.who); if (say) out.push(el('p', 'note read', say + '。'))
   const ST = styleOf(p), X = cross(p); if (ST) out.unshift(el('p', 'of-style', el('span', '', '画风'), btn(ST.n + '　›', () => openStyle(ST.id), 'alt')))
   const H = howOf(p.key); if (H.length) out.push(el('section', 'rel', el('h2', '', '是怎么画出来的'), roll(crops(H))))
   const K = kin(p, PICS, SRC, MOUSE ? 10 : 7, undefined, styleOf)          // 三排：同一样东西别人怎么画、线条像它的、同一个人画的
