@@ -37,7 +37,7 @@ function cover() { const t = top(); document.documentElement.classList.toggle('c
 addEventListener('resize', () => pages.length && cover())
 export function page(body, { name = '', back = '回去', right = [], title = null, bare = false, onclose, keys, state, swap = false } = {}) {
   // swap：已经在同一种页上，就在原地换内容，不再叠一层（一样一样看过去，按一次「回去」就回得去）
-  if (swap && top()?.name === name) { const P = top(), k = P.root.querySelector(':scope > .bar'); for (const c of [...P.root.children]) if (c !== k) c.remove(); if (title && k) k.children[1]?.replaceWith(title); P.root.append(body); P.state = state; P.root.scrollTop = 0; P.root.focus({ preventScroll: true }); remember(); return P }
+  if (swap && top()?.name === name) { const P = top(), k = P.root.querySelector(':scope > .bar'); for (const c of [...P.root.children]) if (c !== k) c.remove(); if (k) { if (title) { title.id ||= 'pg' + ++ids; P.root.setAttribute('aria-labelledby', title.id); k.children[1]?.replaceWith(title) } k.lastChild.replaceChildren(...right) } P.root.append(body); P.state = state; P.root.scrollTop = 0; P.root.focus({ preventScroll: true }); remember(); return P }
   if (!pages.length && places[here]) places[here].y = scrollY          // 网页自己重新打开的时候，底下那一格要回得到原来滑到的地方
   const root = el('div', 'page ' + name), bar = el('header', 'bar'), b = btn('', () => close(), 'back'); b.append(svg('M14.500 5.500L8 12l6.500 6.500'), el('span', '', back)); b.setAttribute('aria-label', back); if (!bare) { bar.append(b, title || el('span'), el('span', 'right', ...right)); root.append(bar) } root.append(body); root.tabIndex = -1; root.setAttribute('role', 'dialog'); root.setAttribute('aria-modal', 'true'); if (title) { title.id ||= 'pg' + ++ids; root.setAttribute('aria-labelledby', title.id) } else root.setAttribute('aria-label', NAMED[name] || '一页'); const was = document.activeElement
   const P = { root, name, keys, state, close, bar, back: b }; let off = null, gone = false
@@ -63,7 +63,7 @@ export async function enterRoom(way, item) {
 export const goto = url => { remember(); ss.set('ddx-from', '1'); ss.set('ddx-went', null); forget(); location.href = url }
 
 // ———— 记得刚才在哪里：从房间回来、刷新以后，还在原来的地方 ————
-export function remember() { const t = top()?.name === 'pic' ? top() : pages.find(p => p.name === 'pic'), d = pages.find(p => p.name === 'draw'); ss.set('ddx-at', JSON.stringify({ tab: here, y: pages.length ? places[here]?.y ?? scrollY : scrollY, pic: t?.state?.() || null, draw: d?.state?.() || null, sty: pages.find(p => p.name === 'stylep')?.state?.() || null, wall: places.look?.mod.where?.() || null, at: Date.now() })) }
+export function remember() { const t = top()?.name === 'pic' ? top() : pages.find(p => p.name === 'pic'), d = pages.find(p => p.name === 'draw'); ss.set('ddx-at', JSON.stringify({ tab: here, y: pages.length ? places[here]?.y ?? scrollY : scrollY, pic: t?.state?.() || null, draw: d?.state?.() || null, sty: pages.findLast(p => p.name === 'stylep')?.state?.() || null, up: pages.findLastIndex(p => p.name === 'stylep') > pages.findLastIndex(p => p.name === 'pic'), wall: places.look?.mod.where?.() || null, at: Date.now() })) }
 addEventListener('pagehide', remember)
 
 // ———— 手机上，这一页常常放一夜都没关：再拿起来的时候，看看是不是夜里、是不是新的一天 ————
@@ -89,7 +89,7 @@ async function boot() {
   if (id) { const w = await store.get(id).catch(() => null); if (w) { store.note('done', keyOf(w), w.way); await store.sit(null); (await import('./after.js')).openAfter(w) } }
   // 画到一半，手机把这一页收走了：打开就回到那一张、那一步
   else if (was?.draw && Date.now() - was.at < 3 * 36e5 && picOf(was.draw.p)) { const { p, ...o } = was.draw; (await import('./draw.js')).openDraw({ p: picOf(p), ...o }) }
-  else if (back && performance.getEntriesByType('navigation')[0]?.type !== 'navigate') { if (was.sty?.id) (await import('./styles.js')).openStyle(was.sty.id); if (was.pic && picOf(was.pic.key)) (await import('./pic.js')).openPic(was.pic.key, was.pic) }
+  else if (back && performance.getEntriesByType('navigation')[0]?.type !== 'navigate') { const F = [async () => was.sty?.id && (await import('./styles.js')).openStyle(was.sty.id), async () => was.pic && picOf(was.pic.key) && (await import('./pic.js')).openPic(was.pic.key, was.pic)]; for (const f of was.up ? F.reverse() : F) await f() }
   document.documentElement.classList.add('ready')
   // 空下来就把「打开一张」「开始画」要用的先拿好：第一次点也快；网慢的时候不会等了又走开、过一会儿自己跳出来
   const idle = globalThis.requestIdleCallback || (f => setTimeout(f, 900)); idle(() => { for (const f of [() => import('./pic.js'), () => import('./draw.js')]) f().catch(() => {}) })
@@ -106,9 +106,11 @@ boot()
 
 // ———— 没有网也打得开；请浏览器别随便清掉画 ————
 import { at as urlOf } from '../pics/index.js'
+import { STYLES } from '../pics/styles.js'
 if ('serviceWorker' in navigator && (location.protocol === 'https:' || location.port === '4173' || new URLSearchParams(location.search).has('sw'))) navigator.serviceWorker.register('sw.js', { updateViaCache: 'none' }).then(async () => {
   const r = await navigator.serviceWorker.ready, app = matchMedia('(display-mode: standalone)').matches || navigator.standalone || location.hostname === 'localhost'
   // 装到桌面以后：墙上的小图全部存好，没有网也看得到整面墙。没装的，只存眼前看过的这些。大图看过的才存
-  if (!navigator.connection?.saveData) setTimeout(() => r.active?.postMessage({ wall: app ? PICS.map(p => urlOf(p, 't')) : [...document.querySelectorAll('.wall img')].map(i => i.src) }), app ? 8000 : 2500)
+  //   每一种画风的封面排最前面：在地铁里第一次点「画风」，也看得到
+  const covers = STYLES.map(s => picOf(s.face)).filter(Boolean).map(p => urlOf(p, 't')); if (!navigator.connection?.saveData) setTimeout(() => r.active?.postMessage({ wall: [...covers, ...(app ? PICS.map(p => urlOf(p, 't')) : [...document.querySelectorAll('.wall img')].map(i => i.src))] }), app ? 8000 : 2500)
 }).catch(e => console.warn('sw', e.message))
 navigator.storage?.persist?.().catch(() => {})

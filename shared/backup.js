@@ -5,7 +5,7 @@ import { meta, amend, bits, list, get, put } from './book.js'
 import { picOf } from '../pics/index.js'
 import { wayOf } from './all.js'
 const KIND = [['thing', '画', 'png'], ['ink', '只有笔迹', 'png'], ['self', '剪下来的', 'png'], ['photo', '照片', 'jpg']]
-const KEEP = ['kept', 'seen2', 'sig', 'nots', 'seen', 'votes', 'habit', 'lined', 'opens'], HALF = /^ddx-(pd|draft):/          // HALF：在屏幕上画到一半的，在 localStorage 里
+const KEEP = ['kept', 'seen2', 'sig', 'nots', 'seen', 'votes', 'habit', 'lined', 'opens'], HALF = /^ddx-((pd|draft):|(mixes|mix|style)$)/          // HALF：在屏幕上画到一半的，在 localStorage 里
 const day = t => new Date(t).toLocaleDateString('sv'), safe = s => (s || '').replace(/[\\/:*?"<>|\n]/g, ''), plain = o => !!o && typeof o === 'object' && !Array.isArray(o), quota = e => /quota/i.test((e?.name || '') + (e?.message || ''))
 export async function pack() {
   const Z = zipper(), works = [], pics = [], names = {}, once = b => { const n = names[b] = (names[b] || 0) + 1; return n > 1 ? b + ' ' + n : b }, M = {}
@@ -24,7 +24,7 @@ export const noted = async () => { try { await meta.set('saved', { at: Date.now(
 // 读回来：两边合起来，不是谁盖掉谁。文件不对就报错。返回 { n 新放进来几样, works pics kept half 这个文件里各有没有, bad 读不出来几张, full 放不下几张, thin 少了照片几张 }
 export async function unpack(file) {
   const z = await openZip(file), head = await z.get('画本.json'), j = head && JSON.parse(new TextDecoder().decode(head)); if (!Array.isArray(j?.works)) throw new Error('works')
-  const take = async f => { const d = f && await z.get(f); return d ? d.buffer.slice(d.byteOffset, d.byteOffset + d.byteLength) : null }, had = new Map((await list()).map(w => [w.id, w])), R = { n: 0, bad: 0, full: 0, thin: 0, works: j.works.length > 0, pics: !!j.pics?.length, kept: !!j.meta?.kept?.length, half: Object.keys(j.half || {}).length > 0 }, miss = e => { console.warn(e); quota(e) ? R.full++ : R.bad++ }
+  const take = async f => { const d = f && await z.get(f); return d ? d.buffer.slice(d.byteOffset, d.byteOffset + d.byteLength) : null }, had = new Map((await list()).map(w => [w.id, w])), R = { n: 0, bad: 0, full: 0, thin: 0, works: j.works.length > 0, pics: !!j.pics?.length, kept: !!j.meta?.kept?.length, half: Object.keys(j.half || {}).some(k => k.includes(':')) }, miss = e => { console.warn(e); quota(e) ? R.full++ : R.bad++ }
   for (const o of j.works) try {
     if (!o || typeof o.id !== 'string' || !(o.at > 0)) throw new Error('odd'); const h = had.get(o.id)
     if (h && (h.hasThing || !o.files?.thing)) {          // 这一张已经在这里了。只是少了本子的照片，就补上照片，别的不动

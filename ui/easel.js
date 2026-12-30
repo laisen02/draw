@@ -1,11 +1,12 @@
 // 画架：一张图，下面一排这张图的各种画法，点哪个，大图就变成哪个。首页的「今天」和点开的那一页，用的是同一个。
-import { $, el, btn, svg, hash, clamp, phrase, lost, signed } from './kit.js'
+import { $, el, btn, svg, hash, clamp, phrase, lost, signed, later } from './kit.js'
 import { PICS, picOf, signOf } from '../pics/index.js'
 import { look, show, sharper, paint, levels, nearest, LEVEL, MOVES, PATS, patFor, stepsOf, stepsEnd } from './paint.js'
 import { TALKS, DASHES, MOODMARKS, talkFor, dashFor, markFor } from './manga.js'
 import { others, like, sty, bitsOf, strip } from './restyle.js'
 import { WAYS, waysFor, wayOf, minutes, roughly, told, human } from './verbs.js'
 import { st } from './store.js'
+import { tell } from './app.js'
 import { zoomable } from '../shared/zoom.js'
 
 // 两张凑一张：另一张是谁。n 换一个
@@ -37,7 +38,7 @@ export class Easel {
     if (o.zoom) this.z = zoomable(this.stage, this.c, { max: 6, scroll: true, onchange: v => { clearTimeout(this.zt); this.zt = setTimeout(async () => { this.k = v.s; this.draw(); if (v.s > 1.5 && this.I && await sharper(this.I)) this.draw() }, 160); o.onzoom?.(v.s) }, ontap: o.ontap })
     new ResizeObserver(() => this.draw()).observe(this.stage); new ResizeObserver(() => this.near()).observe(this.strip); new IntersectionObserver(e => { this.seen = e[e.length - 1].isIntersecting; this.run() }).observe(this.stage); this.set(o.p, o.way, o.lv, o.opt)
   }
-  option() { const w = this.way, q = this.opt; return w === 'restyle' ? { style: styleNow(this.p, q), mixed: q.style === 'mix' ? q.mixed : undefined, with: q.style === 'mix' ? undefined : like(sty(styleNow(this.p, q)), this.p)?.key } : KIND[w] ? { kind: kindOf(w, this.p, q.kind), flip: q.flip } : w === 'fill' ? { pat: q.pat || patFor(this.p) } : w === 'mix' ? { with: partner(this.p, q.n || 0)?.key, how: q.how || 0 } : w === 'piece' ? { n: q.n || 0, cut: q.cut, moved: q.moved, tip: q.cut ? q.tip : undefined, guide: q.cut ? q.guide : undefined } : w === 'dark' ? { back: !!q.back } : w === 'add' ? { ask: asks(this.p)[(hash(this.p.key) + (q.n || 0)) % ASKS.length] } : w === 'copy' && q.guide ? { guide: q.guide } : {} }
+  option() { const w = this.way, q = this.opt; return w === 'restyle' ? { style: styleNow(this.p, q), mixed: q.style === 'mix' ? q.mixed : undefined, with: q.style === 'mix' ? undefined : like(sty(styleNow(this.p, q)), this.p)?.key } : KIND[w] ? { kind: kindOf(w, this.p, q.kind), flip: q.flip } : w === 'fill' ? { pat: q.pat || patFor(this.p) } : w === 'mix' ? { with: partner(this.p, q.n || 0)?.key, how: q.how || 0, n: q.n || 0 } : w === 'piece' ? { n: q.n || 0, cut: q.cut, moved: q.moved, tip: q.cut ? q.tip : undefined, guide: q.cut ? q.guide : undefined } : w === 'dark' ? { back: !!q.back } : w === 'add' ? { ask: asks(this.p)[(hash(this.p.key) + (q.n || 0)) % ASKS.length] } : w === 'copy' && q.guide ? { guide: q.guide } : {} }
   // 那一排放哪几种：照着画、最近用过的两种、最适合这张图的。先后顺序永远一样，好找；别的在「全部」里
   row() {
     const L = this.L, most = this.open ? 99 : this.o.most?.() ?? 99, at = x => { const i = FRONT.indexOf(x.w.id); return i < 0 ? WAYS.indexOf(x.w) : i - 9 }; let K = L
@@ -67,10 +68,10 @@ export class Easel {
     phrase(this.how, this.way === 'piece' && this.opt.cut && this.opt.tip ? this.opt.tip : told(w.l, p) + (this.room && w.id !== 'piece' ? '先在本子上画一条长横线，当地面。' : '')); this.min.textContent = roughly(minutes(this.way, p, this.lv))
     this.lvs.hidden = !(w.lv && Lv.length > 1) || !!this.room; this.lvs.replaceChildren(...Lv.map(v => { const b = btn(LEVEL[v], () => this.level(v)); b.classList.toggle('on', v === this.lv); b.setAttribute('aria-pressed', v === this.lv); return b }))
     const q = this.opt, M = [], add = (t, f) => M.push(btn(t, () => { f(); this.text(); this.draw() })), n = () => q.n = (q.n || 0) + 1
-    if (this.room) { } else if (this.way === 'restyle') { const s = sty(styleNow(p, q), q.mixed); phrase(this.how, '画成「' + s.n + '」：' + s.l); M.push(strip(p, styleNow(p, q), q.mixed, (id, m) => { q.style = id; if (m) q.mixed = m; this.text(); this.draw() })) } else if (KIND[this.way]) { M.push(kindRow(this.way, kindOf(this.way, p, q.kind), id => { q.kind = id; this.text(); this.draw() })); if (this.way !== 'dash') add('换一边', () => { q.flip = !q.flip }) } else if (this.way === 'mix') { add('换一个伴', n); add(HOWS[((q.how || 0) + 1) % 3], () => q.how = ((q.how || 0) + 1) % 3) } else if (this.way === 'fill') add('换一种花纹：' + PATS.find(x => x.id === (q.pat || patFor(p))).n, () => { const i = PATS.findIndex(x => x.id === (q.pat || patFor(p))); q.pat = PATS[(i + 1) % PATS.length].id }); else if (this.way === 'piece') add('换一块', () => { q.cut = q.moved = null; n() }); else if (this.way === 'dark') add(q.back ? '涂它自己' : '涂它外面', () => q.back = !q.back); else if (this.way === 'add') add(this.option().ask, n)
+    if (this.room) { } else if (this.way === 'restyle') { q.style ||= styleNow(p, q); const s = sty(q.style, q.mixed); phrase(this.how, '画成「' + s.n + '」：' + s.l); M.push(strip(p, styleNow(p, q), q.mixed, (id, m) => { q.style = id; if (m) q.mixed = m; this.text(); this.draw() })) } else if (KIND[this.way]) { M.push(kindRow(this.way, kindOf(this.way, p, q.kind), id => { q.kind = id; this.text(); this.draw() })); if (this.way !== 'dash') add('换一边', () => { q.flip = !q.flip }) } else if (this.way === 'mix') { add('换一个伴', n); add(HOWS[((q.how || 0) + 1) % 3], () => q.how = ((q.how || 0) + 1) % 3) } else if (this.way === 'fill') add('换一种花纹：' + PATS.find(x => x.id === (q.pat || patFor(p))).n, () => { const i = PATS.findIndex(x => x.id === (q.pat || patFor(p))); q.pat = PATS[(i + 1) % PATS.length].id }); else if (this.way === 'piece') add('换一块', () => { q.cut = q.moved = null; n() }); else if (this.way === 'dark') add(q.back ? '涂它自己' : '涂它外面', () => q.back = !q.back); else if (this.way === 'add') add(this.option().ask, n)
     this.more.replaceChildren(...M)
   }
-  async opts(I) { const o = { lv: this.lv, ...this.option() }; if (o.with) o.other = await look(picOf(o.with), I === this.small ? 'small' : 'big'); if (o.mixed) o.bits = await bitsOf(o.mixed); return o }
+  async opts(I) { const o = { lv: this.lv, ...this.option() }; if (o.with && !(o.other = await look(picOf(o.with), I === this.small ? 'small' : 'big')) && !this.miss) { this.miss = true; tell('右上角的例子没有到，网断了吗？网好了它自己会来。'); later(() => { this.miss = false; this.draw() }) } if (o.mixed) o.bits = await bitsOf(o.mixed); return o }
   sign(t) { if (this.signT === t) return; this.signT = t; $('.sign', this.stage)?.remove(); if (t) this.stage.append(signed(t)) }
   async draw(t) {
     if (t == null && this.way === 'steps') t = 0          // 没在动的时候，看到的是画完的样子

@@ -70,3 +70,7 @@ export function jumper(S) {
   let t = 0, was = -1; const mark = () => { t = 0; if (!r.isConnected) return; const y = r.getBoundingClientRect().bottom + 24; let i = -1; S.forEach(([, s], j) => { if (s.getBoundingClientRect().top <= y) i = j }); if (i === was) return; was = i; B.forEach((b, j) => b.classList.toggle('on', j === i)); const b = B[i]; r.scrollTo({ left: b ? b.offsetLeft - r.clientWidth / 2 + b.offsetWidth / 2 : 0, behavior: CALM ? 'auto' : 'smooth' }) }
   addEventListener('scroll', () => { t ||= requestAnimationFrame(mark) }, { passive: true }); return box
 }
+// 小图没拿到：不摆坏掉的图标，等网回来再要一次（先给 src 再叫它）
+export const retry = i => { const u = i.src; i.onerror = () => { i.classList.add('no'); addEventListener('online', () => { i.classList.remove('no'); i.src = u + (u.includes('?') ? '&' : '?') + 'r=' + Date.now() }, { once: true }) }; return i }
+// 右上角的例子没拿到：f 是网回来以后要做的事
+export const later = f => addEventListener('online', () => setTimeout(f, 300), { once: true })

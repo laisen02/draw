@@ -91,6 +91,7 @@ const toTop = () => { const y = wrap.getBoundingClientRect().top + scrollY; hold
 function lookup(all) {
   const q = F.q, own = store.st.my.map(p => picOf('my/' + p.id)).filter(p => p && p.n.toLowerCase().includes(q.toLowerCase())), uniq = L => [...new Set(L)], no = { nm: null, star: null, none: null, way: '', loose: false }, sty_ = i => all.filter(p => styleOf(p)?.id === i), just = exact(q, FAMS, STYLES)
   const d = DOING.find(x => x[1].split(' ').includes(q)); if (d) return { ...no, way: d[0], feed: uniq([...own, ...(HOW.find(h => h.id === d[2])?.items || []).map(x => picOf(x.k)).filter(Boolean), ...sty_(d[3])]) }
+  const hg = HOW.find(h => HOWS_[h.id]?.split(' ').includes(q.toLowerCase())); if (hg) return { ...no, feed: uniq([...own, ...hg.items.map(x => picOf(x.k)).filter(Boolean)]) }          // 「姿势」「褶皱」：上面是那一组，下面是那一组用到的图
   if (!just) {
     const h = known(q, WORDS.have); if (h) { const K = (h.k || []).map(picOf).filter(Boolean), s = h.s && styleBy(h.s); if (s) return { ...no, nm: { s, rest: '' }, feed: uniq([...own, ...sty_(h.s)]) }; const t = K[0] && styleOf(K[0]); return { ...no, feed: uniq([...own, ...K, ...(t ? sty_(t.id) : [])]) } }
     const star = famous(q, FAMOUS); if (star) return { ...no, star, feed: uniq([...own, ...sty_(star.s)]) }
@@ -102,7 +103,8 @@ function lookup(all) {
     if (A.length) return { ...no, nm, feed: uniq([...own, ...A, ...hit]) }          // 「日漫的脸」：日漫里的脸，再来是别的脸
     return { ...no, loose: true, feed: uniq([...own, ...hit, ...all.filter(inS)]).slice(0, 80) }
   }
-  const S = seek(q.replace(/(怎么|怎样|如何)画/, '') || q, all, SRC); if (S.loose && /(怎么|怎样|如何)画/.test(q) && howOf_(q)) return { ...no, feed: own }; if ((S.loose || !S.length) && !knows(q) && !own.length) return { ...no, none: { n: q }, feed: [] }
+  let S = seek(q.replace(/(怎么|怎样|如何)画/, '') || q, all, SRC); const W2 = q.split(/[\s、,，+]+|和|跟|或者/).filter(Boolean); if (S.loose && W2.length > 1 && W2.length < 5 && W2.every(w => knows(w))) { const L = W2.map(w => seek(w, all, SRC)), out = []; for (let i = 0; i < 90; i++) for (const l of L) if (l[i]) out.push(l[i]); S = uniq(out) }          // 「猫 狗」：没有一张两样都有，就猫一张、狗一张轮着来
+  if (S.loose && /(怎么|怎样|如何)画/.test(q) && howOf_(q)) return { ...no, feed: own }; if ((S.loose || !S.length) && !knows(q) && !own.length) return { ...no, none: { n: q }, feed: [] }
   return { ...no, loose: !!S.loose && !own.length && S.length > 0, feed: [...own, ...S] }
 }
 // 「手怎么画」「画眼睛」「手」：有一组是讲这个的，就在上面放一条

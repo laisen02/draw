@@ -1,6 +1,6 @@
 // 图墙：把每一套合成一份。哪一套坏了、还没做好，别的照样开。加一套就在这里加一个名字
 const SETS = ['lutz', 'japan', 'funny', 'psf', 'plant', 'odd', 'real', 'komon', 'old', 'manga', 'toon', 'comic', 'now', 'east', 'book', 'swirl', 'duo', 'manga2', 'more', 'moon', 'bot', 'card'], here = new URL('./', import.meta.url).href
-const got = await Promise.allSettled(SETS.map(s => import('./' + s + '.js')))
+const got = await Promise.allSettled(SETS.map(s => s === 'jan' ? Promise.race([import('./jan.js'), new Promise((_, no) => setTimeout(no, 1500, new Error('jan')))]) : import('./' + s + '.js')))
 // 同一个人只有一种叫法：「画的人」那一页才不会变成两个。原来写得详细的（哪年生、在哪本书）留在 full，点开出处看得到
 const SAME = { '伦道夫·凯迪克': '凯迪克', '东北俊子（官方 Q 版小人）': '东北俊子', '东北俊子计划的角色（官方大图）': '东北俊子', '画的人不知道是谁（传说是鸟羽僧正，没有证据）': '《鸟兽戏画》的画工', '胡文焕编的《山海经图》，画工没留名字': '《山海经图》的画工', '方于鲁编（明朝），画稿出自丁云鹏等人': '《方氏墨谱》的画工', 'Adan（日本维基百科的编辑）': 'Adan' }
 const nameOf = w => !w ? '' : SAME[w] || (/^《芥子园/.test(w) ? '《芥子园画传》' : w.split('；')[0].replace(/，没留名字$/, '').replace(/（[^）]*\d{4}[^）]*）$|（清朝[^）]*）$/, '').replace(/^([^《》，]+)《[^》]*》$/, '$1'))

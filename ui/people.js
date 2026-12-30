@@ -1,5 +1,5 @@
 // 画的人：喜欢谁的线，就一直看他的。每个人只出现一次，几本书合在一起。来源那一页也在这里。
-import { el, btn, roll, signed, licence, outlink, columns } from './kit.js'
+import { el, btn, roll, signed, licence, outlink, columns, retry } from './kit.js'
 import { PICS, SRC, signOf } from '../pics/index.js'
 import { whoOf } from './find.js'
 import { by_ } from './suggest.js'
@@ -27,7 +27,7 @@ export function openPerson(who) {
 }
 // 「画法」最下面的一排人
 export function faces() {
-  const r = el('div', 'grid faces slide'); for (const x of people().filter(x => x.pics.length > 5)) { const p = face(x), i = new Image(), b = btn('', () => openPerson(x.who), 'verb'); i.loading = 'lazy'; i.src = new URL('../pics/' + p.set + '/t/' + p.id + '.webp' + (p.v ? '?' + p.v : ''), import.meta.url).href; i.alt = ''; b.append(i, signed(signOf(p)), el('b', '', x.who), el('i', '', x.when)); r.append(b) } return roll(r)
+  const r = el('div', 'grid faces slide'); for (const x of people().filter(x => x.pics.length > 5)) { const p = face(x), i = new Image(), b = btn('', () => openPerson(x.who), 'verb'); i.loading = 'lazy'; i.src = new URL('../pics/' + p.set + '/t/' + p.id + '.webp' + (p.v ? '?' + p.v : ''), import.meta.url).href; i.alt = ''; retry(i); b.append(i, signed(signOf(p)), el('b', '', x.who), el('i', '', x.when)); r.append(b) } return roll(r)
 }
 // 来源：每一位画的人、他的每一本书；照片变线条用到的东西
 export function openWho() {

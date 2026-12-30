@@ -1,6 +1,6 @@
 // 画风：看得到、有得选。一整页的画风；点一种进去：怎么一眼认出来、用圆珠笔怎么画、先画哪张、这种画风的全部图。
 //   数据：pics/styles.js（由 tools/styles.py 从 content/pics/styles.json 和每一套的清单生成）
-import { $, el, btn, roll, signed, columns, jumper, CALM } from './kit.js'
+import { $, el, btn, roll, signed, columns, jumper, CALM, retry } from './kit.js'
 import { FAMS, STYLES, OF, FAMOUS, WORDS } from '../pics/styles.js'
 import { PICS, picOf, at, signOf } from '../pics/index.js'
 import { thingOf, famous, known } from './find.js'
@@ -8,12 +8,12 @@ import * as store from './store.js'
 import { tile } from './wall.js'
 import { crop } from './how.js'
 import { faces } from './people.js'
-import { page, go, closeAll, backTo, stale } from './app.js'
+import { page, go, closeAll, backTo, stale, depth } from './app.js'
 import { samples } from './restyle.js'
 import { parts, chipOf, openMix } from './mix.js'
 const id = new Map(STYLES.map(s => [s.id, s])), of = new Map(), by = new Map(); for (const s of STYLES) { const L = (OF[s.id] || '').split(' ').filter(picOf); by.set(s.id, L); for (const k of L) of.set(k, s) }
 export const styleOf = p => p && of.get(p.key) || null, styleBy = i => id.get(i), picsOf = i => (by.get(i) || []).map(picOf), famOf = s => FAMS.find(f => f.id === s?.fam)
-const face = s => picOf(s.face) || picsOf(s.id)[0], again_ = i => { const u = i.src; i.onerror = () => { i.classList.add('no'); addEventListener('online', () => { i.classList.remove('no'); i.src = u + (u.includes('?') ? '&' : '?') + 'r=' + Date.now() }, { once: true }) }; return i }, small = p => { const i = new Image(); i.loading = 'lazy'; i.src = at(p, 't'); i.alt = ''; return again_(i) }          // 小图没拿到：不摆坏掉的图标，等网回来再要一次
+const face = s => picOf(s.face) || picsOf(s.id)[0], small = p => { const i = new Image(); i.loading = 'lazy'; i.src = at(p, 't'); i.alt = ''; return retry(i) }          // 小图没拿到：不摆坏掉的图标，等网回来再要一次
 // —— 同一样东西，几种画风：哪几样东西画风最多，就给哪几样挑
 const THING = ['猫', '狗', '脸', '眼睛', '女人', '老人', '小孩', '马', '兔子', '鸟', '猫头鹰', '鱼', '树', '花', '房子', '船', '大象', '妖怪', '老鼠', '牛', '鸡', '狐狸', '猴子']
 let across = null
@@ -29,7 +29,7 @@ export const styled = (x, list) => { const t = tile(x.p, list); $('.cap', t)?.re
 
 // 同一个杯子，六种画风：一眼就懂画风是什么。照片那一页也用它
 export const CUPS = [['manga', '日漫'], ['comic', '欧美漫画'], ['clean', '干净的线'], ['wood', '老版画'], ['cross', '交叉线'], ['stip', '只用点']]
-export function cups() { const r = el('div', 'row cups'), one = (src, n) => { const d = el('div', 'cupone'), i = new Image(); i.src = 'photo/demo/' + src + '.webp'; i.alt = n; again_(i); d.append(i, el('small', '', n)); r.append(d) }; one('photo', '一杯茶'); for (const [k, n] of CUPS) one('s-' + k, n); return roll(r) }
+export function cups() { const r = el('div', 'row cups'), one = (src, n) => { const d = el('div', 'cupone'), i = new Image(); i.src = 'photo/demo/' + src + '.webp'; i.alt = n; retry(i); d.append(i, el('small', '', n)); r.append(d) }; one('photo', '一杯茶'); for (const [k, n] of CUPS) one('s-' + k, n); return roll(r) }
 // 画画的人都知道、可是没有人告诉过你的几件事（出处在 docs/research/11 第四节）
 const TIPS = [
   ['印出来的线，本来没有那么细', '漫画家画在很大的纸上，印书的时候才缩小。照着画，就放大来画，不要跟书上比谁的线细。'],
@@ -73,5 +73,5 @@ export function openStyle(i) {
   const box = columns(L, p => tile(p, k), 30)
   const who = s.who?.length ? el('section', 'rel', el('h2', '', '出名的有'), el('p', 'who-l', ...s.who.flatMap((w, i) => i ? ['、', nameIn(w)] : [nameIn(w)])), el('p', 'note', s.who.some(w => /[《]/.test(w)) ? '喜欢哪一部，截一张放进来，就能照着画。图只留在你自己这里。' : '看到喜欢的，截一张放进来，就能照着画。图只留在你自己这里。'), ...(s.see || []).map(x => { const a = el('a', '', x.n + '　↗'); a.href = x.u; a.target = '_blank'; a.rel = 'noopener noreferrer'; return el('p', 'see-l', a) }), el('div', 'acts', btn('放一张截图进来', () => { closeAll(); go('photo', { tap: true }) }))) : ''
   const kin = s.kin?.length ? el('section', 'rel', el('h2', '', '它从哪里来'), ...s.kin.map(k => { const o = k.s && id.get(k.s); return el('p', 'kin', k.say, o ? btn('看「' + o.n + '」', () => openStyle(o.id), 'alt') : '') })) : ''
-  const root = el('div', 'way1 stylep-in', el('h1', '', s.n), el('p', 'say', s.l), top, el('div', 'two-col', el('section', 'rel', el('h2', '', '一眼就认得出'), spot), el('section', 'rel', el('h2', '', '用一支圆珠笔，这样画'), pen, first || '')), swap || '', el('section', 'rel', el('h2', '', '这种画风的图'), box), kin, who); const tag = '%' + i, face_ = on => { keepB.textContent = on ? '留着了' : '先留着'; keepB.classList.toggle('on', on); keepB.setAttribute('aria-pressed', on) }, keepB = btn('', () => { face_(store.keep(tag)); stale('mine') }, 'keep'); face_(store.isKept(tag)); page(root, { name: 'stylep', title: el('span', 'name', famOf(s)?.n || ''), right: [keepB], state: () => ({ id: i }), swap: true })
+  const root = el('div', 'way1 stylep-in', el('h1', '', s.n), el('p', 'say', s.l), top, el('div', 'two-col', el('section', 'rel', el('h2', '', '一眼就认得出'), spot), el('section', 'rel', el('h2', '', '用一支圆珠笔，这样画'), pen, first || '')), swap || '', el('section', 'rel', el('h2', '', '这种画风的图'), box), kin, who); const tag = '%' + i, face_ = on => { keepB.textContent = on ? '留着了' : '先留着'; keepB.classList.toggle('on', on); keepB.setAttribute('aria-pressed', on) }, keepB = btn('', () => { face_(store.keep(tag)); stale('mine') }, 'keep'); face_(store.isKept(tag)); page(root, { name: 'stylep', title: el('span', 'name', famOf(s)?.n || ''), right: [keepB], state: () => ({ id: i }), swap: depth('stylep') > 2 })          // 从一种点到另一种：按「回去」一层一层退；叠了三层以后，就在同一页里换
 }

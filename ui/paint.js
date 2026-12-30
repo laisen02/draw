@@ -232,9 +232,9 @@ const hollow = (img, keep, only) => only(img, keep)
 export const stepsOf = I => I.steps ? I.steps.length : layers(I).length
 // 这一步比上一步多了什么：把上一步的线抹宽一点，从这一步里擦掉，剩下的就是新的
 function fresh(I, now, was) {
-  let m = news.get(now); if (m) return m; const k = Math.min(1, 900 / Math.max(I.w, I.h)), W = I.w * k, H = I.h * k; m = cv(W, H); const g = m.getContext('2d'), r = Math.max(W, H) * .011; g.imageSmoothingQuality = 'high'; g.drawImage(now, 0, 0, W, H); g.globalCompositeOperation = 'destination-out'
+  let m = news.get(now); if (m && m.was === was) return m; const k = Math.min(1, 900 / Math.max(I.w, I.h)), W = I.w * k, H = I.h * k; m = cv(W, H); const g = m.getContext('2d'), r = Math.max(W, H) * .011; g.imageSmoothingQuality = 'high'; g.drawImage(now, 0, 0, W, H); g.globalCompositeOperation = 'destination-out'
   if (was === 'shape') contour(g, I, { x: 0, y: 0, w: W, h: H }, '#000', r * 2.4); else for (let j = 0; j < 14; j++) { const a = j * 2.4, q = r * (.35 + .65 * (j % 3) / 2); g.drawImage(was, Math.cos(a) * q, Math.sin(a) * q, W, H); g.drawImage(was, Math.cos(a) * q, Math.sin(a) * q, W, H) }
-  news.set(now, m); return m
+  m.was = was; news.set(now, m); return m
 }
 export const topOf = I => { const w = walkOf(I); return w ? { x: w.q[0][0], y: w.q[0][1] } : { x: .5, y: .04 } }
 export const patFor = p => PATS[hash(p.key) % PATS.length].id

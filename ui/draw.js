@@ -1,5 +1,5 @@
 // 画的时候。手机立在本子旁边：图尽量大，屏幕不熄，一句话，一个「画好了」。每种画法有自己的样子。
-import { $, el, btn, clamp, wait, phrase, signed, MOUSE, CALM, lost, mem } from './kit.js'
+import { $, el, btn, clamp, wait, phrase, signed, MOUSE, CALM, lost, mem, later } from './kit.js'
 import { picOf, at, signOf } from '../pics/index.js'
 import { look, show, sharper, levels, nearest, LEVEL, PATS, patFor, stepsOf, piece, walkOf, unitOf } from './paint.js'
 import { wayOf, told, human } from './verbs.js'
@@ -11,13 +11,13 @@ import { KIND } from './easel.js'
 import { STORIES, storyFor } from './manga.js'
 import { others, like, sty, bitsOf, strip } from './restyle.js'
 import * as store from './store.js'
-import { page, closeAll, stale } from './app.js'
+import { page, closeAll, stale, tell } from './app.js'
 const HAND = MOUSE ? '用鼠标画' : '用手指画', SHOOT = MOUSE ? '选一张照片' : '拍下来'
 
 export async function openDraw({ p, way, lv = way === 'one' ? 1 : 2, opt = {}, n = 1 }) {          // n：一步一步画到第几步（接着画的时候）
   const w = wayOf(way), S = { lv: nearest(p, lv), ...opt, n: n || 1, t: 0, on: true, phase: '' }, root = el('div', 'desk'), stage = el('div', 'stage'), c = el('canvas'), say = el('p', 'line'), ctl = el('div', 'ctls'), padBox = el('div', 'pad'), padC = el('canvas'); padBox.hidden = true; padBox.append(padC); stage.append(c); let pen = null, raf = 0, last = 0, over = false, zoomK = 1, zt = 0, I = null
   // 现在挑的是什么：深浅、伴、花纹、第几步。合上手机再回来，要接得上一模一样的
-  const now = () => ({ lv: S.lv, n: S.n, opt: { ...opt, with: S.other?.p?.key || opt.with, how: S.how, pat: S.pat, s: S.s, ask: S.ask, kind: S.kind, story: S.story, style: S.style, mixed: S.mixed, rule: S.rule, guide: S.guide, flip: S.flip, few: S.few, sp: S.sp, n: S.k ?? opt.n, cut: S.moved ? S.cut : undefined, moved: S.moved, tip: S.tip || undefined, back: way === 'dark' ? S.back : undefined } }), sit = () => { if (!over && !S.saved) store.sit({ k: p.key, w: way, ...now() }) }
+  const now = () => ({ lv: S.lv, n: S.n, opt: { ...opt, with: S.other?.p?.key || opt.with, how: S.how, pat: S.pat, s: S.s, ask: S.ask, kind: S.kind, story: S.story, style: S.style, mixed: S.mixed, rule: S.rule, guide: S.guide, flip: S.flip, few: S.few, sp: S.sp, n: S.k ?? S.m ?? opt.n, cut: S.moved ? S.cut : undefined, moved: S.moved, tip: S.tip || undefined, back: way === 'dark' ? S.back : undefined } }), sit = () => { if (!over && !S.saved) store.sit({ k: p.key, w: way, ...now() }) }
   const done = btn('画好了', finish, 'main'), hand = btn(HAND, () => toPad(padBox.hidden), 'q'), foot = el('div', 'dock', ctl, done)
   const P = page(root, { name: 'draw', title: el('span', 'name', w.n), right: [hand], onclose() { saveHalf(); over = true; cancelAnimationFrame(raf); keepAwake(false); removeEventListener('pagehide', saveHalf); document.removeEventListener('visibilitychange', hide); stale('mine') }, keys: e => { if (e.key === ' ' || e.key === 'ArrowRight') { act(1); return true } if (e.key === 'ArrowLeft') { act(-1); return true } if (/^[zZ]$/.test(e.key) && pen) { pen.undo(); return true } return false }, state: () => ({ p: p.key, way, ...now() }) })
   const goal = el('div', 'goal', el('canvas'), el('span', '', '画完是这样')); goal.hidden = true; stage.append(goal); const hide = () => { if (document.visibilityState === 'hidden') saveHalf() }; addEventListener('pagehide', saveHalf); document.addEventListener('visibilitychange', hide)          // 手机可能随时把这一页收走
@@ -41,7 +41,7 @@ export async function openDraw({ p, way, lv = way === 'one' ? 1 : 2, opt = {}, n
     crowd() { line(w.say); b('换个排法', () => { S.n = (S.n || 0) + 1; set() }); lvl() },
     shade() { line(told(w.say, p)); b('影子换一边', () => { S.flip = !S.flip; set() }); lvl() },
     fill() { S.pat ||= patFor(p); const q = PATS.find(x => x.id === S.pat); line('先画外形，再把「' + q.n + '」一个挨一个装进去。'); b('换花纹', () => { const i = PATS.indexOf(q); S.pat = PATS[(i + 1) % PATS.length].id; set() }); b(S.s === 1.6 ? '小一点' : '大一点', () => { S.s = S.s === 1.6 ? 1 : 1.6; set() }); unit(q) },
-    mix() { line(w.say); b('换一个伴', async () => { const m = S.m = (S.m || 0) + 1, o = await look(partner(p, m), 'big'); if (S.m !== m || over) return; S.other = o; paint(); sit() }); b(HOWS[((S.how || 0) + 1) % 3], () => { S.how = ((S.how || 0) + 1) % 3; set() }); lvl() },
+    mix() { line(w.say); b('换一个伴', async () => { const m = S.m = (S.m ?? opt.n ?? 0) + 1, o = await look(partner(p, m), 'big'); if (S.m !== m || over) return; S.other = o; paint(); sit() }); b(HOWS[((S.how || 0) + 1) % 3], () => { S.how = ((S.how || 0) + 1) % 3; set() }); lvl() },
     restyle() { const s = sty(S.style ||= others(p)[0].id, S.mixed), t = s.pen[S.rule = clamp(S.rule || 0, 0, s.pen.length - 1)]; line((s.bits ? t : '「' + s.n + '」第' + '一二三四五六'[S.rule] + '步：' + t.replace(/^(先|再|最后)/, '')) + (/[。？！]$/.test(t) ? '' : '。')); rules(s.pen.length); const x = b('换个画风', () => { S.pick = !S.pick; set() }, false, S.pick ? 'on' : ''); x.setAttribute('aria-expanded', !!S.pick) },
     talk() { const k = kinds('talk'); line(told('先画它，再画话泡。', p) + (k.id === 'think' ? it + '心里在想什么？写进去。' : k.id === 'shout' ? it + '在喊什么？字写大一点。' : k.id === 'box' ? '旁边写一句：这是什么时候的事？' : it + '在说什么？写进去，想不到就写「……」。')); if (k.id !== 'box') side(); lvl() },
     dash() { const k = kinds('dash'); line(told('先画它。' + k.say, p)); if (k.id === 'run') b('换一边', () => { S.flip = !S.flip; paint(); sit() }); lvl() },
@@ -56,7 +56,7 @@ export async function openDraw({ p, way, lv = way === 'one' ? 1 : 2, opt = {}, n
   // 换个画风、照着画风页的三步画：上一步、下一步
   const rules = N => { b('上一步', () => act(-1), S.rule < 1); dots(S.rule + 1, N); b('下一步', () => act(1), S.rule >= N - 1, 'next') }
   // 挑一种画风：点了马上换，例子随后到；等的时候又挑了别的，先前那一种就作废
-  const choose = async (id, m) => { S.style = id; if (m) S.mixed = m; S.rule = 0; S.other = S.bits = opt.with = undefined; S.pick = false; set(); if (id === 'mix') { const q = await bitsOf(S.mixed); if (S.style !== id || over) return; S.bits = q } else { const o = await look(like(sty(id), p), 'big'); if (S.style !== id || over) return; S.other = o } set() }
+  const choose = async (id, m) => { S.style = id; if (m) S.mixed = m; S.rule = 0; S.other = S.bits = opt.with = undefined; S.pick = false; set(); if (id === 'mix') { const q = await bitsOf(S.mixed); if (S.style !== id || over) return; S.bits = q } else { const o = await look(like(sty(id), p), 'big'); if (S.style !== id || over) return; if (!o) { tell('右上角的例子没有到，网断了吗？网好了它自己会来。'); later(() => !over && S.style === id && !S.other && choose(id)) } S.other = o } set() }
   const kinds = w => { const k = KIND[w].list.find(x => x.id === kindOf(w, p, S.kind)); S.kind = k.id; const x = btn('换一种', () => { S.pick = !S.pick; set() }, S.pick ? 'on' : ''); x.setAttribute('aria-expanded', !!S.pick); ctl.append(x); return k }
   const line = t => phrase(say, t), b = (t, f, off = false, cls = '') => { const x = btn(t, f, cls); x.disabled = off; ctl.append(x); return x }
   const tog = (t, get, put) => { const x = b(t, () => { put(!get()); x.classList.toggle('on', !!get()); x.setAttribute('aria-pressed', !!get()); paint() }); x.classList.toggle('on', !!get()); x.setAttribute('aria-pressed', !!get()) }
@@ -108,9 +108,10 @@ export async function openDraw({ p, way, lv = way === 'one' ? 1 : 2, opt = {}, n
     box.append(now, onScreen ? '' : signed(signOf(p)), el('h1', '', onScreen ? '留下来？' : '画在本子里了？'), !onScreen && MOUSE ? el('p', 'note', '先用手机拍，再传到电脑上选。') : '', acts, msg); const Q = page(box, { name: 'donep', back: '接着画', onclose: () => { ending = false } })
   }
   // 等图来。放在最后：图还没到的时候，上面那些按钮已经能按了，要用到的东西都得先准备好
+  line(told(w.say || w.l, p))          // 网慢的时候，图还没到，先看得到要做什么
   while (!(I = await look(p, 'big'))) { if (over) return; await lost(stage) } if (over) return; I.late?.add(() => { if (!over) set() })          // 几笔、外形、步骤可能比整张晚到：到了再画一次
-  if (way === 'mix') S.other = await look(picOf(opt.with) || partner(p), 'big')
-  if (way === 'restyle') { S.style ||= others(p)[0].id; if (S.style === 'mix') S.bits = await bitsOf(S.mixed); else S.other = await look(picOf(opt.with) || like(sty(S.style), p), 'big') }
+  if (way === 'mix') { const o = await look(picOf(opt.with) || partner(p), 'big'); if (!S.m) S.other = o }
+  if (way === 'restyle') { const was = S.style ||= others(p)[0].id; requestAnimationFrame(set); const q = was === 'mix' ? await bitsOf(S.mixed) : await look(picOf(opt.with) || like(sty(was), p), 'big'); if (S.style === was) was === 'mix' ? S.bits ||= q : S.other ||= q }
   const z = zoomable(stage, c, { max: 6, ontap: q => tap(q.x / stage.clientWidth), onchange: v => { clearTimeout(zt); zt = setTimeout(async () => { zoomK = v.s; paint(); if (v.s > 1.5 && await sharper(I)) paint() }, 150) } }); new ResizeObserver(() => paint()).observe(stage)
   requestAnimationFrame(set)
 }

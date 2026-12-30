@@ -2,7 +2,7 @@
 import { STYLES, OF } from '../pics/styles.js'
 import { PICS, picOf, at, signOf } from '../pics/index.js'
 import { thingOf } from './find.js'
-import { hash, el, btn, mem, roll, signed } from './kit.js'
+import { hash, el, btn, mem, roll, signed, retry } from './kit.js'
 import { st as kept } from './store.js'
 import { fit, at_level, nearest, look, PEN } from './paint.js'
 const L = i => (OF[i] || '').split(' ').map(picOf).filter(Boolean), whose = new Map(STYLES.flatMap(s => (OF[s.id] || '').split(' ').filter(Boolean).map(k => [k, s]))), styleOf = p => whose.get(p.key)
@@ -17,13 +17,15 @@ export const sty = (i, m) => i === 'mix' ? mixed(m) : STYLES.find(s => s.id === 
 export const mixNow = v => v === undefined ? (mem('mix') || []).filter(bitOf) : mem('mix', v)
 export const mixUsed = v => { const L = (mem('mixes') || []).filter(m => m.some(bitOf)); if (!v) return L; mem('mixes', [v, ...L.filter(m => m.join() !== v.join())].slice(0, 8)) }
 export const bitsOf = L => Promise.all((L || []).map(bitOf).filter(Boolean).map(async b => ({ ...b, I: await look(picOf(b.k), 'big') })))
-// 能换成哪几种：和它现在不一样的、看得出不一样的。每一堆先给一种
+// 能换成哪几种：和它现在不一样的、看得出不一样的。每一堆先给一种：日漫、欧美、现在流行的先来，一眼就看得出换了；配不上的放最后（猫不先给「城市速写」，茶壶不先给「京剧脸谱」）
 //   先留着的画风排前面，上次挑过的那种排最前
-export function others(p) { const me = styleOf(p)?.id, last = mem('style'), S = STYLES.filter(s => s.id !== me && !s.skip), F = new Map(); for (const s of S) { if (!F.has(s.fam)) F.set(s.fam, []); F.get(s.fam).push(s) } const out = [], G = [...F.values()].sort((a, b) => hash(p.key + a[0].id) - hash(p.key + b[0].id)); for (let i = 0; out.length < S.length; i++) for (const g of G) if (g[i]) out.push(g[i]); const up = id => { const i = out.findIndex(s => s.id === id); if (i > 0) out.unshift(...out.splice(i, 1)) }; for (const x of [...(kept?.kept || [])].reverse()) if (x.k[0] === '%') up(x.k.slice(1)); up(last); return out }
+const EASY = new Set(['shonen', 'chibi', 'cute', 'gag', 'strip', 'cartoon', 'rubber', 'stick', 'ugly', 'oneline', 'fengzikai', 'picturebook', 'ryakuga', 'scratchy', 'clean']), STILL = new Set(['urban', 'specimen', 'patent', 'textbook', 'crest', 'jieziyuan', 'vangogh', 'icons', 'ballpoint', 'flourish']), FACES = new Set(['opera', 'pretty', 'seinen', 'shojo', 'anime', 'funnyface', 'people', 'lianhuan', 'nouveau', 'hero', 'tattoo'])
+export function others(p) {
+  const me = styleOf(p)?.id, last = mem('style'), live = p.t?.some(t => ['动物', '鸟', '鱼虫', '人', '脸', '怪物'].includes(t)), late = s => p.t?.length && (live ? STILL : FACES).has(s.id) ? 2 : EASY.has(s.id) ? 0 : 1, S = STYLES.filter(s => s.id !== me && !s.skip).sort((a, b) => late(a) - late(b) || hash(p.key + a.id) - hash(p.key + b.id)), F = new Map(); for (const s of S) { if (!F.has(s.fam)) F.set(s.fam, []); F.get(s.fam).push(s) } const lead = ['jp', 'west', 'now'], rank = g => { const i = lead.indexOf(g[0].fam); return i < 0 ? 9 : i }, out = [], G = [...F.values()].sort((a, b) => rank(a) - rank(b) || hash(p.key + a[0].id) - hash(p.key + b[0].id)); for (let i = 0; out.length < S.length; i++) for (const g of G) if (g[i]) out.push(g[i]); out.sort((a, b) => (late(a) > 1) - (late(b) > 1)); const up = id => { const i = out.findIndex(s => s.id === id); if (i > 0) out.unshift(...out.splice(i, 1)) }; for (const x of [...(kept?.kept || [])].reverse()) if (x.k[0] === '%') up(x.k.slice(1)); up(last); return out }
 // 一排画风，点哪个换哪个：自己拼的在最前（有的话）
 export function strip(p, cur, m, on) {
   const M = m?.length ? m : mixUsed()[0] || mixNow(), L = others(p), r = el('div', 'styles pick-sty'); r.setAttribute('role', 'group'); r.setAttribute('aria-label', '画成哪一种')
-  const one = (id, n, k, mm) => { const b = btn('', () => { if (id !== 'mix') mem('style', id); on(id, mm) }, 'sty' + (id === cur ? ' on' : '')), i = new Image(), f = picOf(k); i.loading = 'lazy'; i.alt = ''; if (f) i.src = at(f, 't'); b.append(i, signed(signOf(f)), el('span', '', n)); b.setAttribute('aria-pressed', id === cur); return b }
+  const one = (id, n, k, mm) => { const b = btn('', () => { if (id !== 'mix') mem('style', id); on(id, mm) }, 'sty' + (id === cur ? ' on' : '')), i = new Image(), f = picOf(k); i.loading = 'lazy'; i.alt = ''; if (f) { i.src = at(f, 't'); retry(i) } b.append(i, signed(signOf(f)), el('span', '', n)); b.setAttribute('aria-pressed', id === cur); return b }
   if (M?.length > 1) r.append(one('mix', '你拼的', bitOf(M[0])?.k, M)); const i = L.findIndex(s => s.id === cur), O = i > 0 ? [L[i], ...L.slice(0, i), ...L.slice(i + 1)] : L; r.append(...O.map(s => one(s.id, s.n, s.face))); return roll(r)
 }
 // 那种画风的例子：最好画的是同一样东西。说的是眉毛、头发、手脚的画风，没有同样的东西就给一个人，不要给一只拳头
@@ -33,8 +35,8 @@ const HUMAN = /眉|头发|脸|眼睛|眼珠|嘴|鼻|身子|手脚|肩|头和|圆
 export const human = s => (s.bits ? s.bits.some(b => ['head', 'face', 'body'].includes(b.a)) : HUMAN.test((s.pen || []).join()))
 export function samples(s, n = 14) { const h = human(s), A = PICS.filter(p => p.b && (p.k || p.d === 1) && p.d < 3 && (h ? p.t.some(t => ['人', '脸'].includes(t)) : p.d === 1 && p.t.some(t => ['动物', '鸟', '人', '东西'].includes(t))) && styleOf(p)?.id !== s.id); return A.map(p => [Math.random(), p]).sort((a, b) => a[0] - b[0]).slice(0, n).map(x => x[1]) }
 export const sample = s => samples(s, 1)[0] || null
-// 要画的那一张给到哪里：有「几笔」就几笔；简单的整张给；不然给外形，里面淡淡看得到原图（只剩一圈，看不出是什么）
-const give = (g, I, b, o) => { const lv = o.lv != null && o.lv < 2 ? nearest(I.p, o.lv) : I.few ? 1 : I.p?.d === 1 ? 2 : I.body ? 0 : 2; if (!lv) { g.save(); g.globalAlpha = .26; at_level(g, I, b, 2); g.restore() } at_level(g, I, b, lv, PEN) }
+// 要画的那一张给到哪里：简单的整张给；有「几笔」就几笔；不然给外形。不是整张的，底下淡淡看得到原图（只剩一圈，看不出是什么）
+const give = (g, I, b, o) => { const lv = o.lv != null && o.lv < 2 ? nearest(I.p, o.lv) : I.p?.d === 1 ? 2 : I.few ? 1 : I.body ? 0 : 2; if (lv < 2) { g.save(); g.globalAlpha = .26; at_level(g, I, b, 2); g.restore() } at_level(g, I, b, lv, PEN) }
 // 样子：左边蓝色几笔的是要画的，右上角黑的是那种画风的例子
 //   两样绝对不能碰到：横着放，要画的在左边；竖着放，例子在右上角，会碰到就把要画的往下挪
 export function paintRestyle(g, W, H, I, o) {

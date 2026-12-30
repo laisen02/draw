@@ -1,13 +1,13 @@
 // 一支圆珠笔能做什么：这支笔的本事，和能做成的东西。每一样有真的画可以看、三步怎么做、接得上哪一种画法。
 //   数据：pics/pen.js（由 tools/penmap.py 从 content/pics/pen.json 生成）。例图照原样放，不变成线
-import { el, btn, roll, signed, licence } from './kit.js'
+import { el, btn, roll, signed, licence, retry } from './kit.js'
 import { GROUPS, PEN, FACTS } from '../pics/pen.js'
 import { picOf, at, signOf } from '../pics/index.js'
 import { wayOf, roughly } from './verbs.js'
 import { tile } from './wall.js'
 import { page, go, closeAll } from './app.js'
 const url = f => new URL('../pics/pen/' + f, import.meta.url).href
-const face = x => { const i = new Image(), p = !x.img[0] && picOf(x.pics?.[0]); i.loading = 'lazy'; i.alt = ''; i.src = p ? at(p, 't') : url(x.img[0]?.f || ''); i.className = p ? '' : 'real'; return i }
+const face = x => { const i = new Image(), p = !x.img[0] && picOf(x.pics?.[0]); i.loading = 'lazy'; i.alt = ''; i.src = p ? at(p, 't') : url(x.img[0]?.f || ''); i.className = p ? '' : 'real'; return retry(i) }
 const card = x => { const b = btn('', () => openPen(x.id), 'verb penv'); b.append(face(x), x.img[0] ? '' : signed(signOf(picOf(x.pics?.[0]))), el('b', '', x.n), el('i', '', x.l)); return b }
 export const penCards = () => PEN.length ? el('div', '', ...GROUPS.map(g => { const L = PEN.filter(x => x.g === g.id); return L.length ? el('div', '', el('h3', '', g.n), roll(el('div', 'grid slide', ...L.map(card)))) : '' }), FACTS.length ? el('div', '', el('h3', '', '你手上这支笔'), el('dl', 'tips', ...FACTS.map(([t, d]) => el('div', '', el('dt', '', t), el('dd', '', d))))) : '') : null
 // 首页墙上的一条：每天换几样，都是真的圆珠笔画的照片
