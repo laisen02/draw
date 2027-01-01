@@ -47,14 +47,14 @@ export function order({ pics, L, seen = {}, drawn = new Set(), seed = 1, now = D
 
 // ———— 什么状况，画什么 ————
 const MOOD = {
-  any: { w: { straight: .55, dots: .5, crowd: .65, shade: .55, steps: 1.15, copy: .85, half: .9, flip: .7, one: .75, fill: .75, mix: .7, add: .7, peek: .6, dark: .6, slow: .6, missing: 1, piece: .6, fast: .5, talk: .8, dash: .65, mood: .75, four: .55 }, m: [2, 15] },
+  any: { w: { straight: .55, dots: .5, crowd: .65, shade: .55, steps: 1.15, copy: .85, half: .9, flip: .7, one: .75, fill: .75, mix: .7, add: .7, peek: .6, blind: .6, dark: .6, slow: .6, missing: 1, piece: .6, fast: .5, talk: .8, dash: .65, mood: .75, four: .55 }, m: [2, 15] },
   // y：这种状况，哪几种画风更合适
   tired: { w: { steps: 1, dark: .9, slow: 1, one: 1, copy: .6 }, d: 1, m: [2, 6], y: ['stick', 'cute', 'oneline', 'ryakuga', 'icons'] },
   numb: { w: { fill: 1.4, dark: 1, dots: 1.1, copy: .25 }, m: [3, 25], t: ['花纹'], f: ['花', '黑', '圆'], y: ['zentangle', 'crest', 'fillup'] },
   upset: { w: { dark: 1.2, slow: 1, fast: 1, dash: 1.1, fill: .6, dots: .7 }, m: [2, 15], f: ['黑', '怪', '安静'], y: ['bw', 'scratchy', 'horror', 'beasts'] },
-  afraid: { w: { steps: 1.5, half: 1.05, flip: 1, slow: .7, straight: .9, crowd: .8 }, d: 1, m: [2, 12], y: ['stick', 'chibi', 'cute', 'ugly', 'icons', 'drawbook'] },
-  itch: { w: { mix: 1.2, add: 1.1, missing: 1.2, talk: 1.2, mood: 1.2, four: 1.2, dash: 1, crowd: .7, peek: .5 }, m: [2, 20], f: ['好笑', '怪'], y: ['gag', 'rubber', 'ugly', 'yokai', 'strip', 'gagone'] },
-  out: { w: { one: 1.2, peek: 1, fast: 1, steps: .6 }, d: 1, m: [2, 6], y: ['sketch', 'urban', 'oneline', 'stick'] },
+  afraid: { w: { steps: 1.5, half: 1.05, flip: 1, slow: .7, straight: .9, crowd: .8, blind: .8 }, d: 1, m: [2, 12], y: ['stick', 'chibi', 'cute', 'ugly', 'icons', 'drawbook'] },
+  itch: { w: { mix: 1.2, add: 1.1, missing: 1.2, talk: 1.2, mood: 1.2, four: 1.2, dash: 1, crowd: .7, peek: .5, blind: 1.1 }, m: [2, 20], f: ['好笑', '怪'], y: ['gag', 'rubber', 'ugly', 'yokai', 'strip', 'gagone'] },
+  out: { w: { one: 1.2, peek: 1, fast: 1, steps: .6, blind: .6 }, d: 1, m: [2, 6], y: ['sketch', 'urban', 'oneline', 'stick'] },
   long: { w: { copy: 1.4, piece: 1, fill: .8, half: .4 }, m: [20, 90], f: ['密', '安静'], y: ['seinen', 'shonen', 'shojo', 'alice', 'lianhuan', 'specimen', 'picturebook', 'tattoo', 'patent', 'hero'] },
 }
 export const FIRST = { any: ['manga/foxnap', 'copy'], afraid: ['lutz/teacup', 'steps'], numb: ['old/elephantback', 'fill'], itch: ['comic/king2', 'talk'], upset: ['comic/cape-fly', 'copy'], tired: ['now/o-longneck', 'copy'], out: ['old/greyhound', 'one'], long: ['book/p-garden', 'copy'] }          // 第一次来：每种状况都先请一张挑好的
@@ -94,7 +94,7 @@ export function strips({ pics, books = [], works = [], picOf, kept = [], seed = 
   // 两张里挑一张：同一样东西，两个人画的，更喜欢谁的线？点一下就好
   const U = mix(sames(pics)).filter(s => !SAME[s.id.slice(5)] && !/玩具|蔬菜|水果|小丑|汽车|飞机|灯$|叶子|瓶子/.test(s.id)).map(s => { const G = mix(s.groups).slice(0, 2).map(any); return { kind: 'duel', id: 'duel:' + s.id + r(), title: s.title.replace('，几个人画', '，更喜欢哪一张的线？'), pics: G } }).filter(s => Math.abs(s.pics[0].d - s.pics[1].d) < 2)
   const V = mix(HOW.filter(h => h.items.length > 3)).map(h => ({ kind: 'how', id: 'how:' + h.id, title: h.n + '，几个人的画法', h, items: mix(h.items).slice(0, 6) }))
-  const out = [], q = [A, W, S, V, U, T, [{ kind: 'deck', id: 'deck' }], B, X, D, S, W, [{ kind: 'photo', id: 'photo' }], T, S, B, X, W, [{ kind: 'road', id: 'road' }]]; const used = new Set()
+  const out = [], q = [A, W, S, V, U, T, [{ kind: 'deck', id: 'deck' }], B, X, D, S, W, [{ kind: 'photo', id: 'photo' }], T, S, B, X, W, globalThis.window?.EN ? [] : [{ kind: 'road', id: 'road' }]]; const used = new Set()
   for (let n = 0; n < 4; n++) for (const l of q) { const x = l.find(x => !used.has(x.id)); if (x) { used.add(x.id); out.push(x) } } return out
 }
 export const dayseed = (d = new Date()) => hash([d.getFullYear(), d.getMonth(), d.getDate()].join('-'))

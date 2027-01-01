@@ -26,7 +26,7 @@ const PLAN = {
 const plan = id => { const p = PLAN[id]; if (!p) return ''; const f = el('figure', 'plan'); f.innerHTML = p.draw(); f.append(el('figcaption', '', p.say)); return f }
 export function openPen(id) {
   const x = PEN.find(x => x.id === id); if (!x) return; const n = PEN.indexOf(x), nx = PEN[(n + 1) % PEN.length], P = (x.pics || []).map(picOf).filter(Boolean), k = P.map(p => p.key)
-  const shots = x.img.length ? roll(el('div', 'row shots', ...x.img.map(m => { const i = new Image(), a = el('a', '', m.what); i.src = url(m.f); i.alt = m.what; i.width = m.w; i.height = m.h; i.loading = 'lazy'; a.href = m.url; a.target = '_blank'; a.rel = 'noopener noreferrer'; return el('figure', '', i, el('figcaption', '', m.who + '，', a, '。', licence(m.licence), m.note ? '。' + m.note : '')) }))) : ''
+  const shots = x.img.length ? roll(el('div', 'row shots', ...x.img.map(m => { const i = new Image(), a = el('a', '', m.what); i.src = url(m.f); i.alt = m.what; i.width = m.w; i.height = m.h; i.loading = 'lazy'; a.href = m.url; a.target = '_blank'; a.rel = 'noopener noreferrer'; return el('figure', '', i, el('figcaption', '', m.who + '，', window.EN ? ' ' : '', a, '。', window.EN ? ' ' : '', licence(m.licence), m.note ? '。' + m.note : '')) }))) : ''
   const W = (x.ways || []).map(wayOf).filter(Boolean)
   // 没有例图的（寄一张小画、画出来的字……），墙上那几张提到最前面
   const wall = P.length ? roll(el('div', 'row', ...P.map(p => tile(p, k)))) : ''

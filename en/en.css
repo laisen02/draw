@@ -1,0 +1,22 @@
+/* English: the same letters as the introduction page (Cooper*, OFL), and a little more room for longer words */
+@font-face { font-family: CoopUI; src: url(fonts/coop-m.woff2) format('woff2'); font-weight: 100 540; font-display: swap }
+@font-face { font-family: CoopUI; src: url(fonts/coop.woff2) format('woff2'); font-weight: 541 900; font-display: swap }
+html[lang=en] body, html[lang=en] button, html[lang=en] input, html[lang=en] textarea, html[lang=en] select { font-family: CoopUI, Line, Georgia, serif }
+html[lang=en] { hyphens: manual }
+html[lang=en] h1, html[lang=en] h2 { letter-spacing: -.01em; text-wrap: balance }
+html[lang=en] p { text-wrap: pretty }
+
+/* longer words: the names under the row of ways may take two lines, and never run into each other */
+html[lang=en] .strip .w { width: 88px; white-space: normal } html[lang=en] .strip .w span { text-align: center; line-height: 1.16; text-wrap: balance; padding: 2px 2px 7px } html[lang=en] .strip .every { width: 76px }
+html[lang=en] .desk > .onpaper { max-width: 25em; line-height: 1.4 }
+@media (max-height: 480px) { html[lang=en] .desk > .onpaper { max-width: none; left: 92px; font-size: 14px } }
+/* the bar of the drawing page: Back, the name and the button never touch */
+@media (max-width: 759px) { html[lang=en] .page > .bar { grid-template-columns: auto minmax(0, 1fr) auto } html[lang=en] .page > .bar .name { max-width: none; padding: 0 4px; white-space: normal; line-height: 1.15; text-wrap: balance } }
+/* the four headings of Look fit on the narrowest phones: one that is too wide pushes the five tabs off the screen */
+@media (max-width: 389px) { html[lang=en] .dims:not(.segs) button { padding-inline: 7px } }
+html[lang=en] .first .tile { white-space: normal }
+/* the two small cards on Today say their whole sentence; the six empty boxes of a mixed style; a long credit under a style */
+html[lang=en] .mini .mcard small { -webkit-line-clamp: 6 } html[lang=en] .slots { align-items: start } html[lang=en] .slot, html[lang=en] .slot i { white-space: normal } html[lang=en] .slot i { font-size: 12px; line-height: 1.15; letter-spacing: -.02em; text-wrap: balance }
+@media (min-width: 760px) { html[lang=en] .pick-sty .sty:has(.sign) { width: 190px } }
+html[lang=en] .ways1 button { width: 94px; white-space: normal } html[lang=en] .ways1 span { line-height: 1.16; text-wrap: balance; white-space: normal }
+@media (min-width: 760px) { html[lang=en] .ways1 button { width: 108px } }

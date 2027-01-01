@@ -1,7 +1,10 @@
 // 找，和「像它的」。认得墙上的图画的是什么：同一样东西、同一个人画的、线条像不像。纯计算，不碰屏幕
 //   k 叫什么；n 名字里怎么认；no 有这些字的不算（「花斑」不是花）；q 主人可能打的别的叫法；t f 分类、感觉；is 别的认法；a 是一样看得见的东西（能说「同样是…」）
 import { hash, rnd } from './kit.js'
-const T = (k, n, o = {}) => ({ k, n, q: [], ...o, ...(typeof o.q === 'string' ? { q: o.q.split(' ') } : {}) }), A = (k, n, q = '', no = null, o = {}) => T(k, n, { q, no, a: 1, ...o })
+// 英文版：字典来了以后，每一样东西、每一种画风、每一个名字，也认得英文的叫法（window.trq：查得到才给，查不到给空的）
+const HAN = /[\u3400-\u9fff]/, EN = () => typeof window !== 'undefined' && window.trq, en = s => { const f = EN(), v = f && s ? f(s) : ''; return v && !HAN.test(v) ? v : '' }
+const wide = (x, key, L) => { if (!EN()) return L(); const m = x['_' + key]; if (m && m.v === window.trv) return m.l; const a = L(), l = [...new Set([...a, ...a.map(en).filter(Boolean)])]; Object.defineProperty(x, '_' + key, { value: { v: window.trv, l }, configurable: true, writable: true }); return l }
+const T = (k, n, o = {}) => ({ k, n, q: [], ...o, ...(typeof o.q === 'string' ? { q: o.q.split(' '), qs: o.q } : {}) }), A = (k, n, q = '', no = null, o = {}) => T(k, n, { q, no, a: 1, ...o })
 export const THINGS = [
   A('猫头鹰', /猫头鹰/, 'owl 夜猫子'), A('猫', /猫/, '猫咪 小猫 喵 喵星人 cat cats kitten', /猫头鹰|熊猫|猫嘴/g), A('狗', /狗|犬/, '狗狗 小狗 犬 小犬 汪 dog dogs puppy', /天狗|鬣狗/g), A('兔子', /兔/, '兔 小兔 小兔子 兔兔 rabbit bunny'),
   A('河马', /河马/, 'hippo'), A('斑马', /斑马/), A('海马', /海马/), A('马', /马/, '马儿 小马 骑马 horse pony', /河马|斑马|海马|马车|马蹄莲|马戏|罗马|木马|马克杯|马术/g), A('犀牛', /犀牛/, 'rhino'), A('蜗牛', /蜗牛/, 'snail'), A('牛', /牛/, '奶牛 水牛 黄牛 小牛 cow bull ox', /犀牛|蜗牛|天牛|牛仔|牵牛|斗牛犬/g), A('猪', /猪/, '小猪 猪猪 pig', /豪猪|猪鱼/g), A('羊', /羊/, '绵羊 山羊 小羊 sheep goat lamb', /羚羊|羊齿|羊驼|山羊角|长羊腿/g),
@@ -27,23 +30,24 @@ export const has = (x, s) => !!x.n && !!s && x.n.test(x.no ? s.replace(x.no, '')
 const hit = (x, p, s) => has(x, p.n) ? 12 - Math.min(4, Math.max(0, (p.n.length - p.n.search(x.n)) / 3)) : x.is ? (x.is(p, s) ? 9 : 0) : (x.t?.some(t => p.t.includes(t)) || x.f?.some(t => p.f.includes(t))) ? (x.n ? 4 : 9) : has(x, p.say) ? 3 : 0
 const text = (s, tool) => s ? [s.who, s.full, s.artist, s.title, tool ? s.tool : ''].join(' ').toLowerCase() : ''          // 用什么画的（tool）只在打「圆珠笔、毛笔」的时候看：不然打「电脑」会跑出一堆「电脑上画的」
 // 打的字里认出几样东西：「睡觉的猫」= 睡觉 + 猫。长的先认
-const words = q => { const out = []; let r = q; const all = THINGS.flatMap(x => [x.k, ...x.q].map(w => [w, x])).filter(([w]) => w).sort((a, b) => b[0].length - a[0].length); for (const [w, x] of all) { const latin = /^[a-z]/.test(w); if (latin ? new RegExp(`(^|[^a-z])${w}([^a-z]|$)`).test(r) : r.includes(w)) { if (!out.includes(x)) out.push(x); r = r.replace(w, ' ') } } return [out, r.replace(/[\s的了在和一个只张很有把是大小画戴穿]+/g, '')] }
+const words = q => { const out = []; let r = q; const all = THINGS.flatMap(x => (EN() ? [...x.q, x.k, en(x.k).toLowerCase(), ...en(x.qs || '').toLowerCase().split(' ')] : [x.k, ...x.q]).map(w => [w, x])).filter(([w]) => w).sort((a, b) => b[0].length - a[0].length); for (const [w, x] of all) { const latin = /^[a-z]/.test(w); if (latin ? new RegExp(`(^|[^a-z])${w}([^a-z]|$)`).test(r) : r.includes(w)) { if (!out.includes(x)) out.push(x); r = r.replace(w, ' ') } } if (EN()) r = r.replace(/\b(a|an|the|of|with|in|on|at|and|or|some|my|your|his|her|its|their|something|things?|like|draw|draws|drawing|drawings|pictures?|how|to|for|from|by|is|are|that|who)\b/g, ' '); return [out, EN() ? r.replace(/[\s的了在和一个只张很有把是大小画戴穿]+/g, ' ').trim() : r.replace(/[\s的了在和一个只张很有把是大小画戴穿]+/g, '')] }
 // 打的是画风的名字（手账、美漫、白描）：直接带去那一种。先看一整堆，再看单独一种
 //   打的比名字长（「日漫的脸」「丰子恺的猫」）：先认出画风，rest 是剩下的字。平常的字（可爱、速写）要整句刚好是它才算
-const plainWord = w => THINGS.some(x => x.k === w || x.q.includes(w)), norm = t => t.toLowerCase().replace(/[\s·・《》「」]/g, '')
+const plainWord = w => THINGS.some(x => x.k === w || x.q.includes(w)), ap = t => t.normalize('NFD').replace(/[\u0300-\u036f]/g, '').replace(/['’.!?:;,&-]/g, ' ').replace(/ s (?=\S|$)/g, 's ').replace(/\s+/g, ' ').trim(), norm = t => ap(t).toLowerCase().replace(/[\s·・《》「」]/g, ''), names = x => wide(x, 'n', () => [x.n, ...(x.aka || [])]), whole = (raw, w) => (' ' + ap(raw).toLowerCase() + ' ').includes(' ' + ap(w).toLowerCase() + ' ')
 export function named(raw, FAMS, STYLES) {
-  const q = norm(raw); if (q.length < 2) return null; const all = [...FAMS, ...STYLES], hit = x => norm(x.n) === q || x.aka?.some(a => norm(a) === q), s = all.find(hit); if (s) return { s, rest: '' }
-  let best = null; for (const x of all) for (const a of [x.n, ...(x.aka || [])]) { const v = norm(a); if (v.length > 1 && q.includes(v) && !plainWord(v) && (!best || v.length > best.v.length)) best = { s: x, v } }
+  const q = norm(raw); if (q.length < 2) return null; const all = [...FAMS, ...STYLES], hit = x => names(x).some(a => norm(a) === q), s = all.find(hit); if (s) return { s, rest: '' }
+  let best = null; for (const x of all) for (const a of names(x)) { const v = norm(a); if (v.length > 1 && (EN() && /^[a-z]/.test(v) ? whole(raw, a) : q.includes(v)) && !plainWord(v) && (!best || v.length > best.v.length)) best = { s: x, v } }
   if (!best) return null; const rest = q.replace(best.v, '').replace(/^的|的$/g, ''); return rest ? { s: best.s, rest } : { s: best.s, rest: '' }
 }
 // 打的是有版权的名字（海贼王、哆啦A梦）：不能放，可是说得出它是哪种画风。英文只认整个词（打 dog 不是《神探狗狗》）。until：到了那一天就能放了（维尼）
-export const famous = (raw, L, today = new Date().toLocaleDateString('sv')) => { const q = norm(raw), W = ' ' + raw.trim().toLowerCase() + ' '; return q.length < 2 ? null : L.find(x => !(x.until && today >= x.until) && x.w.some(w => { const l = w.toLowerCase(), v = norm(l); return q === v || (/[a-z]/.test(v) ? v.length > 2 && W.includes(' ' + l + ' ') : v.length > 2 && q.includes(v) || q.length > 2 && v.includes(q)) })) || null }
+export const famous = (raw, L, today = new Date().toLocaleDateString('sv')) => { const q = norm(raw), W = ' ' + ap(raw).toLowerCase() + ' '; return q.length < 2 ? null : L.find(x => !(x.until && today >= x.until) && wide(x, 'w', () => x.w).some(w => { const l = ap(w).toLowerCase(), v = norm(l); return q === v || (/[a-z]/.test(v) ? v.length > 2 && W.includes(' ' + l + ' ') : v.length > 2 && q.includes(v) || q.length > 2 && v.includes(q)) })) || null }
 // 打的是我们有的（乐高 → 积木的专利图，三国 → 京剧脸谱）；或者能放、可是还没有的（敦煌）。整句对得上，或者三个字以上的名字包在里面
-export const known = (raw, L) => { const q = norm(raw); return q.length < 2 ? null : L.find(x => x.w.some(w => norm(w) === q)) || L.find(x => x.w.some(w => norm(w).length > 2 && q.includes(norm(w)))) || null }
+export const known = (raw, L) => { const q = norm(raw); return q.length < 2 ? null : L.find(x => wide(x, 'w', () => x.w).some(w => norm(w) === q)) || L.find(x => wide(x, 'w', () => x.w).some(w => norm(w).length > 2 && (EN() && /^[a-z]/.test(norm(w)) ? whole(raw, w) : q.includes(norm(w))))) || null }
 // 「十分钟的脸」「半小时」「很快」：时间先拿出来当筛子，剩下的字再去找。返回 { lo, hi, say, rest }
 const NUM = { 一: 1, 两: 2, 二: 2, 三: 3, 四: 4, 五: 5, 六: 6, 八: 8, 十: 10, 十五: 15, 二十: 20, 二十五: 25, 三十: 30, 四十: 40, 五十: 50 }
 export function timeIn(raw) {
   const q = raw.trim(), cut = m => q.replace(m[0], ' ').replace(/(就能|能|可以)?画(得)?完的?|左右|以内|之内|大概|大约|\s+/g, ' ').trim().replace(/^的|的$/g, '').trim(); let m
+  if (EN()) { const k = q.toLowerCase(), c = m => k.replace(m[0], ' ').replace(/\b(in|about|under|a|an|the|for|that takes?)\b|\s+/g, ' ').trim(); if ((m = k.match(/half an? ?hour/))) return { lo: 18, hi: 40, say: '半小时', rest: c(m) }; if ((m = k.match(/an hour|(two|\d) hours|all afternoon/))) return { lo: 28, hi: 999, say: '要画半小时以上的。', whole: 1, rest: c(m) }; if ((m = k.match(/(\d{1,2}|two|three|five|ten|fifteen|twenty|thirty)[ -]*min(ute)?s?\b/))) { const n = +m[1] || { two: 2, three: 3, five: 5, ten: 10, fifteen: 15, twenty: 20, thirty: 30 }[m[1]]; return { lo: n >= 15 ? n * .55 : 0, hi: Math.max(3, n * 1.2), say: '大概' + n + (n >= 15 ? '分钟' : '分钟以内'), rest: c(m) } } if ((m = k.match(/\b(quick(ly)?|a few minutes)\b/))) return { lo: 0, hi: 7, say: '几分钟', rest: c(m) }; if ((m = k.match(/\b(easy|simple)\b/)) && c(m)) return { lo: 0, hi: 10, easy: 1, say: '简单的', rest: c(m) } }
   if ((m = q.match(/半个?(小时|钟头)/))) return { lo: 18, hi: 40, say: '半小时', rest: cut(m) }; if ((m = q.match(/[一两二三]个?(小时|钟头)|一(个)?下午|慢慢画/))) return { lo: 28, hi: 999, say: '要画半小时以上的。', whole: 1, rest: cut(m) }
   if ((m = q.match(/(\d{1,2}|二十五|十五|二十|三十|四十|五十|[一两二三四五六八十])\s*分钟?/))) { const n = +m[1] || NUM[m[1]]; if (n) return { lo: n >= 15 ? n * .55 : 0, hi: Math.max(3, n * 1.2), say: '大概' + (n >= 15 ? m[1] + '分钟' : m[1] + '分钟以内'), rest: cut(m) } }
   if ((m = q.match(/几分钟|很快|快一点|快点|一会儿就/))) return { lo: 0, hi: 7, say: '几分钟', rest: cut(m) }; if ((m = q.match(/简单的?|容易的?|好画的?|不难的?/))) return { lo: 0, hi: 10, easy: 1, say: '简单的', rest: cut(m) }
@@ -51,13 +55,17 @@ export function timeIn(raw) {
 }
 // 认不认得：打的字里有没有一样是认得的东西。没有的话，一个字一个字去凑（「高达」凑出「高帽子先生」）只会让人觉得听不懂话
 export const knows = raw => words(raw.trim().toLowerCase())[0].length > 0
-export const exact = (raw, FAMS, STYLES) => { const q = norm(raw); return q.length > 1 && [...FAMS, ...STYLES].some(x => norm(x.n) === q || x.aka?.some(a => norm(a) === q)) }
+export const exact = (raw, FAMS, STYLES) => { const q = norm(raw); return q.length > 1 && [...FAMS, ...STYLES].some(x => names(x).some(a => norm(a) === q)) }
+// 英文名字里有没有这个词：从词头认起（打 cat 认得 cats，不认 scatter）；名字里有算 12，一句话里有算 5
+const LOW = new WeakMap, enHit = (p, w) => { let m = LOW.get(p); if (!m || m.v !== window.trv) LOW.set(p, m = { v: window.trv, n: ' ' + ap(en(p.n)).toLowerCase(), s: ' ' + ap(en(p.say)).toLowerCase() }); const k = ' ' + ap(w).toLowerCase(); return k.length < 3 ? 0 : m.n.includes(k) ? 12 : m.s.includes(k) ? 5 : 0 }
 // 找：返回 [图, …]，最像的在前。一张都没有就返回空的
 export function seek(raw, pics, SRC) {
-  const q = raw.trim().toLowerCase(); if (!q) return pics; const [L, r0] = words(q), rest = r0 || (L.length ? '' : q), pen = /圆珠笔|原子笔|铅笔|毛笔|钢笔|蘸水笔|签字笔|ballpoint/.test(q), src = p => text(SRC[p.src], pen), srcT = p => text(SRC[p.src], true), plain = (p, w) => (p.n || '').toLowerCase().includes(w) ? 12 : (p.say || '').toLowerCase().includes(w) ? 5 : (w.length > 2 || /^[a-z]{2}$/.test(w)) && src(p).includes(w) ? 6 : /^[a-z-]{3,}$/.test(w) && p.id?.includes(w) ? 4 : 0
+  const q = raw.trim().toLowerCase(); if (!q) return pics; const [L, r0] = words(q), rest = r0 || (L.length ? '' : q), pen = /圆珠笔|原子笔|铅笔|毛笔|钢笔|蘸水笔|签字笔|ballpoint/.test(q), src = p => text(SRC[p.src], pen), srcT = p => text(SRC[p.src], true), plain = (p, w) => EN() && enHit(p, w) || ((p.n || '').toLowerCase().includes(w) ? 12 : (p.say || '').toLowerCase().includes(w) ? 5 : (w.length > 2 || /^[a-z]{2}$/.test(w)) && src(p).includes(w) ? 6 : /^[a-z-]{3,}$/.test(w) && p.id?.includes(w) ? 4 : 0)
   // 打的是画画的人的名字：整句先对一遍（竹久梦二、马蒂斯、利尔），对得上的就是他画的，不要拆开来找
-  const part = t => (t || '').toLowerCase().split(/[·・\s，、；（）()《》—–-]+/), who = q.length > 1 ? pics.filter(p => { const s = SRC[p.src]; return s && ([s.who, s.full, s.artist].some(t => t && (t.toLowerCase() === q || part(t).includes(q))) || !L.length && /[\u4e00-\u9fff]/.test(q) && (s.who || '').includes(q)) }) : []
-  if (who.length) return [...who, ...pics.filter(p => (p.n || '').toLowerCase().includes(q) && !who.includes(p))]
+  const part = t => (t || '').toLowerCase().split(/[·・\s，、；（）()《》—–-]+/), who = q.length > 1 ? pics.filter(p => { const s = SRC[p.src]; return s && ([s.who, s.full, s.artist, ...(EN() ? [en(s.who), en(s.full)] : [])].some(t => t && (t.toLowerCase() === q || part(t).includes(q))) || !L.length && /[\u4e00-\u9fff]/.test(q) && (s.who || '').includes(q)) }) : []
+  // 英文：打的字只是谁的名字里的一段（lion 是 Carel Adolph Lion Cachet，crane 是 Walter Crane）：先当东西找
+  const bit = who.length && EN() && !who.some(p => { const s = SRC[p.src]; return [s.who, s.full, s.artist, en(s.who), en(s.full)].some(t => t && t.toLowerCase() === q) }); if (bit && !L.length) return [...new Set([...pics.filter(p => enHit(p, q) === 12), ...who])]
+  if (who.length && !bit) return [...who, ...pics.filter(p => (p.n || '').toLowerCase().includes(q) && !who.includes(p))]
   const run = f => pics.map(p => [f(p), p]).filter(x => x[0] > 0).sort((a, b) => b[0] - a[0]).map(x => x[1])
   // both：打的每一样都对得上（「日本的鸟」= 日本画的 + 是鸟）。只是同一大类的（4 分）不算对上
   const both = new Set(), R = run(p => { let s = 0, all = true; for (const x of L) { const h = hit(x, p, srcT(p)); s += h; if (h !== 3 && h < 5) all = false } if (rest) { const h = plain(p, rest); s += h * (L.length ? .6 : 1); if (!h) all = false } if (s && all) both.add(p); return s && (p.n || '').toLowerCase().includes(q) ? s + 6 : s })

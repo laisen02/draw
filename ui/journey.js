@@ -1,6 +1,6 @@
 // 走到哪里：先看画，不看统计。每一块都是有了才出现，没有就整个不在，不写「还差什么」（docs/research/21 的 2.2、2.3）。
 //   最近画的 → 以前和现在 → 每个月画一次的 → 学画 → 照着画走过的画风和东西 → 每个月一页 → 按日子看（自己点开）→ 它以为你喜欢的
-import { $, el, btn, roll, signed, CALM } from './kit.js'
+import { $, el, btn, roll, signed, CALM, md } from './kit.js'
 import { PICS, picOf, at, signOf } from '../pics/index.js'
 import { STYLES, FAMS } from '../pics/styles.js'
 import * as store from './store.js'
@@ -19,7 +19,7 @@ const D = (t, o = { month: 'long', day: 'numeric' }) => new Date(t).toLocaleDate
 const names = { styleName: i => styleBy(i)?.n || i, wayName: i => wayOf(i)?.n || i, drillName: (k, st) => { const [a, b, c] = k.split('/'), s = PATHS.find(p => p.id === a)?.parts.flatMap(x => x.st).find(s => s.id === b); return st ? s?.n || '' : s?.do.find(d => d.id === c)?.n || s?.n || '' } }
 const key_ = w => w.raw ? w.item : keyOf(w)          // raw：下面把 item 换成了图墙上的名字，不能再换一次
 const pale = w => { const p = picOf(key_(w)), i = new Image(), o = w.raw || w; if (!p) { const e = el('em', 'noimg', '画在本子里'); if (!['pic', 'free'].includes(o.way)) import('../shared/all.js').then(a => { const src = a.itemOf(o.way + '/' + o.item)?.stand?.img; if (src) { i.className = 'soft'; i.alt = '画在本子里'; i.src = src; e.replaceWith(i) } }).catch(() => {}); return e } i.className = 'soft'; i.loading = 'lazy'; i.alt = '画在本子里'; if (p) i.src = at(p, 't'); return i }, by = w => w.drew ? '' : signed(signOf(picOf(key_(w)))), face = w => w.drew ? mineOf(w) : pale(w), titleOf = w => w.extra?.title || w.extra?.who || (w.extra?.friend ? w.extra.friend.replace('free:', '') : '') || (w.extra?.learn ? names.drillName(w.extra.learn) : '') || picOf(key_(w))?.n || ''
-const sec = (t, note, ...k) => el('section', 'rel', el('h2', '', t), note ? el('p', 'note', note) : '', ...k), card = (w, t) => { const b = btn('', () => openWork(w.raw || w), 'work' + (w.drew ? '' : ' in-book')); b.append(face(w), by(w), el('span', '', t || D(w.at, { month: 'numeric', day: 'numeric' }))); return b }
+const sec = (t, note, ...k) => el('section', 'rel', el('h2', '', t), note ? el('p', 'note', note) : '', ...k), card = (w, t) => { const b = btn('', () => openWork(w.raw || w), 'work' + (w.drew ? '' : ' in-book')); b.append(face(w), by(w), el('span', '', t || md(w.at))); return b }
 export async function journey(root) {
   const [W0, friend] = await Promise.all([store.works().catch(() => []), store.small.get('friend')]), W = W0.map(w => ({ ...w, item: keyOf(w), raw: w })), T = tale({ works: W, sig: store.st.sig, picOf, drillName: names.drillName }), J = el('div', 'journey'); root.replaceChildren(J)
   if (!T.n) { J.append(el('p', 'note', '画过一张，这里就会开始有东西。')); return }
@@ -42,7 +42,7 @@ function pal(W, friend) {
 function along(P, T, W) {
   const S = P.parts.flatMap(x => x.st), can = S.filter(s => { const L = (T.learn.get(P.id + '/' + s.id) || []).filter(w => w.extra.mem && w.extra.ok != null); return L.length && L[L.length - 1].extra.ok >= 0 }), r = el('div', 'row along'); for (const [i, s] of S.entries()) { const L = T.learn.get(P.id + '/' + s.id); if (!L) continue; const w = [...L].reverse().find(w => w.drew), b = btn('', () => openStation(P, s), 'cell on'), p = [...(s.see || []).map(x => x.k), ...s.do.flatMap(d => d.ref.L || [])].filter(k => k?.includes?.('/')).map(picOf).find(p => p && !signOf(p)); if (w) b.append(mineOf(w)); else { const i = new Image(); i.className = 'soft'; i.alt = ''; if (p) i.src = at(p, 't'); b.append(i) } b.append(el('small', '', s.n)); r.append(b) }
   requestAnimationFrame(() => { r.scrollLeft = r.scrollWidth })
-  const H = W.filter(w => w.drew && w.extra?.learn?.endsWith('/heart')), h = H.length > 1 ? el('div', '', el('p', 'note', '心里的日漫脸，什么都不看画的：'), roll(el('div', 'row', ...H.map(w => card(w, D(w.at, { month: 'numeric', day: 'numeric' })))))) : ''
+  const H = W.filter(w => w.drew && w.extra?.learn?.endsWith('/heart')), h = H.length > 1 ? el('div', '', el('p', 'note', '心里的日漫脸，什么都不看画的：'), roll(el('div', 'row', ...H.map(w => card(w, md(w.at)))))) : ''
   return el('section', 'rel', el('div', 'h', el('h2', '', '学画：' + P.n), btn('接着学', () => go('learn', { tap: true }), 'q')), can.length ? el('p', 'note', `不看图画得出来的，${count(can.length)}样：${can.map(s => '「' + s.n + '」').join('')}。`) : '', roll(r), h)
 }
 // ———— 照着画：走过的画风、画过的东西。封面是你自己画的。没画过的只放三张，像你喜欢的 ————

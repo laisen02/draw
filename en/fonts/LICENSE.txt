@@ -1,0 +1,1 @@
+coop*.woff2: Copyright 2024 The Cooper* Project Authors (https://github.com/indestructibletype/Cooper), SIL Open Font License 1.1 (https://openfontlicense.org). The apostrophe was moved a little closer to its neighbours.

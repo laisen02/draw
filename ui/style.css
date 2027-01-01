@@ -1,7 +1,7 @@
 @font-face { font-family: Line; src: url(font/ui.woff2) format('woff2'); font-weight: 100 900; font-display: swap }
 /* 颜色，一种只说一件事（docs/15-品牌.md）：
    纸 --paper　　白 --card 只给「你的本子」　　黑 --ink 别人画的，和界面的字　　灰 --soft 说明　　蓝 --pen 只代表「你」：你画的线、轮到你动笔的地方、现在选中的 */
-:root { --ink: #181716; --soft: #62605b; --faint: #96938b; --pale: #dbdad3; --pen: #2447c4; --card: #fff; --paper: #f4f6f3; --paper-a: rgba(244,246,243,.94); --old: #181716; --nav: 58px; --sb: env(safe-area-inset-bottom, 0px); --st: env(safe-area-inset-top, 0px); --pad: 18px; color-scheme: light }
+:root { --lid: #1c0c0b; --ink: #181716; --soft: #62605b; --faint: #96938b; --pale: #dbdad3; --pen: #2447c4; --card: #fff; --paper: #f4f6f3; --paper-a: rgba(244,246,243,.94); --old: #181716; --nav: 58px; --sb: env(safe-area-inset-bottom, 0px); --st: env(safe-area-inset-top, 0px); --pad: 18px; color-scheme: light }
 /* 晚上十点以后：纸暗下来，字和蓝照样看得清 */
 :root.night { --paper: #e4ddcd; --paper-a: rgba(228,221,205,.94); --card: #f1ebdd; --soft: #57534a; --faint: #857f71; --pale: #cbc3b0; --pen: #2143bb }
 .night .tile img, .night .them img, .night .stage canvas { mix-blend-mode: multiply }
@@ -86,7 +86,7 @@ svg { width: 26px; height: 26px; fill: none; stroke: currentColor; stroke-width:
 /* 平板、电脑：导航在左边；今天固定在左，墙在右 */
 @media (min-width: 760px) {
   :root { --rail: 84px; --pad: 30px }
-  body { padding-bottom: 0; padding-left: var(--rail) } #tabs { top: 0; right: auto; width: var(--rail); height: auto; flex-direction: column; justify-content: center; gap: 14px; border-top: 0; border-right: 1px solid var(--pale); padding: var(--st) 0 var(--sb); background: url(../home/brand-mark-small.svg) center calc(20px + var(--st)) / 38px auto no-repeat, var(--paper-a) } #tabs button { flex: none; min-height: 68px; font-size: 14px; gap: 4px } #tabs svg { width: 30px; height: 30px }
+  body { padding-bottom: 0; padding-left: var(--rail) } #tabs { top: 0; right: auto; width: var(--rail); height: auto; flex-direction: column; justify-content: center; gap: 14px; border-top: 0; border-right: 1px solid var(--pale); padding: var(--st) 0 var(--sb); background: url(../home/brand-mark-small.svg) center calc(20px + var(--st)) / 46px auto no-repeat, var(--paper-a) } #tabs button { flex: none; min-height: 68px; font-size: 14px; gap: 4px } #tabs svg { width: 30px; height: 30px }
   h1 { font-size: 28px } .today h1.mini { font-size: 20px; line-height: 35px } .page { left: var(--rail) } .page.draw, .page.deck, .page.donep { left: 0 }
   .today { padding: 22px 0 18px; column-gap: 26px; grid-template-columns: minmax(0, 1.05fr) minmax(0, 1fr); grid-template-rows: auto minmax(0, 1fr) auto auto auto auto minmax(0, 1fr) } .today .stage { grid-row: 2 / 8; height: 360px; margin-left: 14px } .today .say { grid-row: 3; font-size: 20px } .today .strip { grid-column: 2; grid-row: 4; padding: 8px var(--pad) 0 0; flex-wrap: wrap; max-height: 216px; overflow: hidden auto } .today .how { grid-row: 5; font-size: 16px; padding-top: 8px } .today .foot { grid-row: 6; padding-top: 12px } .today .foot .min { display: block } .today .foot .main { font-size: 20px; min-height: 50px; padding: 0 26px } .today .foot .swap { margin-left: auto }
   .row .tile img { height: 156px } .row .way canvas, .row .way img { width: 146px; height: 146px } .row .way img { width: auto } .strip-in .pair { height: 300px; max-width: 620px }
@@ -287,7 +287,7 @@ section.did { display: flex; align-items: center; gap: 14px; padding: 4px var(--
 .tile:has(.sign) .cap { bottom: auto; top: 0 }          /* 带作者名的图：浮出来的图名放上面，不盖住作者名 */
 .page.draw .stage > .sign { right: 14px; max-width: calc(100% - 28px) }          /* 长的署名不贴着屏幕边 */
 .desk > .onpaper { text-wrap: balance; padding: 2px var(--pad) 4px; text-align: center; flex: none }
-@media (max-height: 480px) { .desk > .onpaper { text-wrap: balance; position: absolute; top: 2px; left: 0; right: 216px; z-index: 2 } }
+@media (max-height: 480px) { .desk > .onpaper { text-wrap: balance; position: absolute; top: -50px; left: 0; right: 216px; z-index: 2 } }
 
 /* ———— 样子的规矩（docs/15-品牌.md）：图当主角，字是黑的，只有「你」是蓝的 ———— */
 #tabs [data-id=now] path + path { stroke: var(--pen) } h1, .nm, .place.now h2 { font-weight: 600 } .nm { font-size: 20px; line-height: 1.3 } .why.pen1st { font-size: 16px; color: var(--ink) } h1, h2, .cell small, .six span, .wantb b { text-wrap: balance }
@@ -313,3 +313,9 @@ section.did { display: flex; align-items: center; gap: 14px; padding: 4px var(--
 .now-top .date a { display: inline-block; padding: 12px 0; margin: -12px 0 } @media (max-width: 759px) { .now-top h1 { font-size: min(28px, 6.4vw) } }
 .arr { height: 40px; border-radius: 30px; background: var(--paper); box-shadow: inset 0 0 0 1px var(--pale) }
 .place.mine .note + .main { margin-top: 14px } .done .acts > button:not(.main) { margin-left: -12px } .covers .end .alt { min-height: 0; min-width: 0; font-size: inherit }
+/* 闭着眼睛画：两片眼皮合上，整页都暗下来；睁开就回来 */
+.desk { position: relative; overflow-x: clip } .desk::before, .desk::after { content: ''; position: absolute; left: -16%; right: -16%; height: 72%; background: var(--lid); z-index: 1; pointer-events: none; visibility: hidden; transition: translate .42s cubic-bezier(.5, 0, .2, 1), visibility 0s .42s } .desk::before { top: 0; border-bottom-left-radius: 50% 32%; border-bottom-right-radius: 50% 32%; translate: 0 -102% } .desk::after { bottom: 0; border-top-left-radius: 50% 32%; border-top-right-radius: 50% 32%; translate: 0 102% } .page.draw { overflow: hidden } .page.draw .bar { transition: background .3s .16s, color .3s .16s } .page.draw { transition: background .3s .16s } .page.draw:has(.desk.shut) { background: var(--lid) }
+.desk.shut::before, .desk.shut::after { translate: 0 0; visibility: visible; transition: translate .42s cubic-bezier(.5, 0, .2, 1) } .desk.shut > :not(.stage, .onpaper) { position: relative; z-index: 2 } .desk.shut .stage { cursor: pointer } .desk.shut .line { color: var(--paper) } .desk.shut .onpaper { visibility: hidden } .desk.shut .dock > button:not(.next) { visibility: hidden } .page.draw:has(.desk.shut) .bar { background: var(--lid); color: var(--pale) } .page.draw:has(.desk.shut) .bar :is(button, .name) { background: none; color: inherit }
+/* 闭着眼睛用手指画：整个屏幕都是纸（闭着眼睛找不到那一小块），画了什么先不露出来，睁开才看见 */
+.desk.shut.withpad .pad { position: absolute; inset: 0; margin: 0; height: auto; z-index: 3; background: transparent; border-color: transparent; border-radius: 0 } .desk.shut.withpad .pad > canvas { opacity: 0 } .desk.shut .pad > :is(button, .pinch) { display: none } .desk.shut.withpad > .dock { z-index: 4; pointer-events: none } .desk.shut.withpad > .dock button { pointer-events: auto }
+@media (prefers-reduced-motion: reduce) { .desk::before, .desk::after, .desk.shut::before, .desk.shut::after { transition: none } }

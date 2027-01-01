@@ -1,0 +1,31 @@
+{
+ "name": "Any Old Line",
+ "short_name": "Any Old Line",
+ "description": "One picture drawn by a person, and one odd way to draw it.",
+ "lang": "en",
+ "id": "./",
+ "start_url": "./index.html?first=en",
+ "scope": "./",
+ "display": "standalone",
+ "orientation": "any",
+ "background_color": "#f4f6f3",
+ "theme_color": "#f4f6f3",
+ "icons": [
+  {
+   "src": "home/icon-192.png",
+   "sizes": "192x192",
+   "type": "image/png"
+  },
+  {
+   "src": "home/icon-512.png",
+   "sizes": "512x512",
+   "type": "image/png"
+  },
+  {
+   "src": "home/icon-mask.png",
+   "sizes": "512x512",
+   "type": "image/png",
+   "purpose": "maskable"
+  }
+ ]
+}

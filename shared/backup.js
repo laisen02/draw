@@ -18,6 +18,7 @@ export async function pack(since = 0) {
 }
 // 手机上走分享，电脑上直接下载。真的交出去了才返回 true
 export async function give(file) {
+  if (globalThis.window?.tr) file = new File([file], window.tr(file.name), { type: file.type })          // 英文版：存出去的档名也是英文
   try { if (matchMedia('(pointer: coarse)').matches && navigator.canShare?.({ files: [file] })) { await navigator.share({ files: [file] }); return true } } catch (e) { if (e.name === 'AbortError') return false }
   const a = document.createElement('a'); a.href = URL.createObjectURL(file); a.download = file.name; document.body.append(a); a.click(); a.remove(); setTimeout(() => URL.revokeObjectURL(a.href), 3e4); return true
 }

@@ -56,7 +56,7 @@ export function track({ works, sig = [], asks = [], picOf, now }) {
 //   哪一种当大的那张，按第几次来轮，不按星期几轮（只有周末画的人，按星期轮会永远拿不到某几种）。返回一串，「换一张」就往下拿
 const TURN = ['safe', 'next', 'safe', 'new', 'next'], TURNW = ['safe', 'next', 'safe', 'new', 'safe', 'next', 'safe'],          // TURNW：主人自己说过想多看哪一堆，顺手的就多来几次
   SHIFT = { tired: -2, numb: -1, upset: -1, afraid: -2, out: -1, long: 2 }, MOODY = { tired: ['stick', 'cute', 'oneline', 'ryakuga', 'icons'], numb: ['zentangle', 'crest', 'fillup'], upset: ['bw', 'scratchy', 'horror', 'beasts'], afraid: ['stick', 'chibi', 'cute', 'ugly', 'icons', 'drawbook'], itch: ['gag', 'rubber', 'ugly', 'yokai', 'strip', 'gagone'], out: ['sketch', 'urban', 'oneline', 'stick'], long: ['seinen', 'shonen', 'shojo', 'alice', 'lianhuan', 'specimen', 'picturebook', 'tattoo'] }
-const MWAY = { numb: ['fill', 'dots', 'dark'], upset: ['dark', 'dash', 'fast'], itch: ['talk', 'mix', 'mood', 'add', 'four'], out: ['one', 'peek', 'copy'], tired: ['dark', 'one', 'copy'], afraid: ['steps', 'half', 'copy'], long: ['copy'] }
+const MWAY = { numb: ['fill', 'dots', 'dark'], upset: ['dark', 'dash', 'fast'], itch: ['talk', 'mix', 'mood', 'add', 'four', 'blind'], out: ['one', 'peek', 'copy'], tired: ['dark', 'one', 'copy'], afraid: ['steps', 'half', 'copy'], long: ['copy'] }
 export function today(o, turn = 0) {
   const { pics, picOf, works = [], kept = [], my = [], seen = {}, sig = [], asks = [], L, now, visit = 1, avoid = [], mood = 'any', shown = {}, min = 0, only = '' } = o,          // only：主人自己点过的画法，挑图的时候先挑用得上的
     round = Math.floor(turn / 3), seed = dayseed(new Date(now)) + round * 101 + hash(mood) + works.length * 7, r = rnd(seed), log = o.log || track(o), f = feel(log, now), s = f.back ? Math.min(3, f.use) : clamp(f.use + (SHIFT[mood] || 0), 1, 9), th = theme(now)
@@ -91,7 +91,7 @@ export function hello({ works = [], picOf, now, visit = 1 }) {
   if (x && !/^(女人|男人|小孩|老人|人)$/.test(x.k) && ago < 7 && visit % 3 === 1) return `上次画了${x.k}，今天呢？`; if ((d === 6 || !d) && visit % 2) return '周末，慢慢画一张？'; const T = ['今天画点什么？', '挑一张，就开始。', '今天想画谁？', '本子在旁边吗？', h < 11 ? '早，先画一张？' : '停一下，画一张？']; return T[visit % T.length]
 }
 // 玩一下：另一张小的，换一种好玩的画法；六天里不重样
-const PLAY = ['talk', 'mix', 'four', 'dark', 'mood', 'fill', 'add', 'dash', 'flip', 'crowd', 'peek', 'restyle', 'one']
+const PLAY = ['talk', 'mix', 'four', 'dark', 'mood', 'fill', 'add', 'dash', 'flip', 'crowd', 'peek', 'blind', 'restyle', 'one']
 export function play(o, big, turn = 0) {
   const { pics, seen = {}, now, shown = {}, works = [], L } = o, was = new Set((shown.play || []).filter(x => daysBetween(x.at, now) < 6 && daysBetween(x.at, now) > 0).map(x => x.w)), W = PLAY.filter(w => !was.has(w)), seed = dayseed(new Date(now)) + turn * 53, r = rnd(seed), T = thingOf(big), drawn = new Set(works.map(w => w.item))
   for (let i = 0; i < W.length; i++) { const way = W[(seed + i) % W.length], C = pics.filter(p => p !== big && p.b && p.d < 3 && !SRC[p.src]?.sign && !drawn.has(p.key) && (thingOf(p) ? thingOf(p) !== T : p.t.includes('脸') || p.t.includes('人')) && now - (seen[p.key]?.g || 0) > 45 * DAY && minutes(way, p) <= 12 && !(way === 'dark' && egg(p)) && waysFor(p).some(x => x.w.id === way && x.s > .4)).map(p => [likesOf(p, L) * .7 + (L.want?.has('&' + SN.get(styleId(p))?.fam) ? 1.5 : 0) + r(), p]).sort((a, b) => b[0] - a[0]); if (C.length) return { p: C[Math.min(C.length - 1, r() * 3 | 0)][1], way } } return null

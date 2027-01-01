@@ -1,6 +1,6 @@
 // 学画：怎么画得更好。和「看图」分开：那边是喜欢就照着画，这边是一站一站学。
 //   几条路（日漫的人、基本功、这支笔），加上「按东西查」。没有关卡，哪一站都点得开；只在旁边说「你在这里」。
-import { $, el, btn, roll, signed, mem, solo, hash } from './kit.js'
+import { $, el, btn, roll, signed, mem, md, solo, hash } from './kit.js'
 import { PICS, picOf, at, signOf } from '../pics/index.js'
 import { PATHS } from '../learn/index.js'
 import { FIG } from '../learn/fig.js'
@@ -65,7 +65,7 @@ function road(P) {
 const STEP = { hide: '盖住', swap: '换一样', own: '自己编' }
 export async function openStation(P, s) {
   const S = P.parts.flatMap(x => x.st), nx = S[S.indexOf(s) + 1], T = tried(P.id, s.id), REF = await import('./refs.js'), did = d => T.some(w => w.extra.learn.endsWith('/' + d.id)), one = (d, tag) => { const b = btn('', () => startDrill(P, s, d), 'drill' + (did(d) ? ' did' : '')); b.append(thumb(d, REF), el('b', '', d.n), el('i', '', tag || roughly(d.m)), el('span', '', d.say[0])); return b }, copy = s.do.filter(d => !d.step || d.step === 'copy'), then = s.do.filter(d => STEP[d.step])
-  const drew = T.filter(w => w.drew), a = drew[0], z = drew[drew.length - 1], pic = (w, t) => { const b = btn('', async () => (await import('./mine.js')).openWork(w), 'work'); b.append(mineOf(w), el('span', '', t)); return b }, day = w => new Date(w.at).toLocaleDateString('zh-CN', { month: 'numeric', day: 'numeric' })
+  const drew = T.filter(w => w.drew), a = drew[0], z = drew[drew.length - 1], pic = (w, t) => { const b = btn('', async () => (await import('./mine.js')).openWork(w), 'work'); b.append(mineOf(w), el('span', '', t)); return b }, day = w => md(w.at)
   const mine = !T.length ? '' : el('section', 'rel', el('h2', '', '你在这一站画过的'), a && z && a !== z && z.at - a.at > 14 * 864e5 ? el('div', 'two', pic(a, '第一次'), pic(z, '最近一次')) : '', roll(el('div', 'row', ...[...T].reverse().map(w => w.drew ? pic(w, day(w)) : el('div', 'work', el('em', 'noimg', '画在本子里'), el('span', '', day(w)))))))
   page(el('div', 'way1 station', el('h1', '', s.n), el('p', 'say', s.l), looker(s, REF),
     el('section', 'rel', el('h2', '', '今天画'), s.size ? el('p', 'size', s.size) : '', el('div', 'drills', ...copy.map(d => one(d))), s.tip ? el('p', 'note', s.tip) : ''),
@@ -86,7 +86,7 @@ function looker(s, REF) {
     const c = el('canvas'), has = !!REF.measured(x.k), b = btn('', () => { if (!has) return; on = !on; draw() }, 'see1'); let on = has && x.m !== 0, I = null; const draw = () => { const W = c.clientWidth, H = c.clientHeight, k = Math.min(2.5, devicePixelRatio || 1); if (!W || !I) return; c.width = W * k; c.height = H * k; const g = c.getContext('2d'); g.scale(k, k); REF.draw(g, W, H, { t: 'pics', L: [x.k] }, I, { lines: on }) }; REF.load({ t: 'pics', L: [x.k] }).then(q => { I = q; draw() }); new ResizeObserver(draw).observe(c); if (on) hint ||= '蓝线是我们量出来的。点一下图，拿掉；再点，放回来。'; b.append(c, x.say ? el('span', '', x.say) : '', signed(signOf(p))); r.append(b) }
   return el('section', 'rel see-sec', el('h2', '', '先看'), r.children.length ? roll(r) : '', hint ? el('p', 'note', hint) : '', s.look?.length ? el('ul', 'looks', ...s.look.map(t => el('li', '', t))) : '')
 }
-export const figAt = (id, n = 1) => new URL(`../learn/fig/${id}.${n}.webp`, import.meta.url).href
+export const figAt = (id, n = 1) => new URL(`../${window.enfig?.has(id + '.' + n) ? 'en' : 'learn'}/fig/${id}.${n}.webp`, import.meta.url).href          // 有英文字的那一份（英文版才有 window.enfig）
 // 你编的人，再画一次：台上摆的是你上次画的他
 export const againWho = (who, w) => startDrill({ id: 'mine' }, { id: 'who', see: [] }, { id: 'again', m: 10, n: '再画一次' + who, who, say: ['先轻轻搭架子：圆、下巴、十字线。', '还是那双眼睛，那个头发。看一眼，盖起来画。', '这次换一种心情，或者换一边看。'], ref: { t: 'mine', w: w.id } })
 export const startDrill = solo(startDrill_)          // 网慢的时候多点一下，也只开一页

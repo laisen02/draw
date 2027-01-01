@@ -92,7 +92,9 @@ addEventListener('keydown', e => {
 // 保险箱自己放、自己拿：开机的时候接着的，或者刚刚才连上
 const first = location.search; let boxed = false; export function boxOn(ms = 0, f = false) { const go = (ms, f) => import('./box.js').then(m => m.quiet(ms, f)).catch(() => {}); if (ms) go(ms, f); if (boxed) return; boxed = true; addEventListener('online', () => go(1500, true)); addEventListener('ddx-done', () => go(15000, true)); document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'visible') go(1500) }) }
 async function boot() {
-  await store.load().catch(e => console.warn('画本没打开', e)); let was = null; try { was = JSON.parse(ss.get('ddx-at')) } catch {} const id = ss.get('ddx-new'); ss.set('ddx-new', null); ss.set('ddx-saved', null); ss.set('ddx-box', null)
+  await store.load().catch(e => console.warn('画本没打开', e))
+  if (window.GUESS) { const had = store.st.sig.length || store.st.kept.length || store.st.my.length || (await store.works().catch(() => [])).length; try { localStorage.setItem('ddx-lang', had ? 'zh' : 'en'); localStorage.removeItem('ddx-guess'); if (had && window.GUESS > 1) sessionStorage.setItem('ddx-lang', 'en') } catch {} if (had && window.GUESS === 1) return location.reload() }          // 画本里已经有画：是一直在用中文的人。猜错了就换回中文；网址要英文的，这一次给英文，下次还是中文
+  let was = null; try { was = JSON.parse(ss.get('ddx-at')) } catch {} const id = ss.get('ddx-new'); ss.set('ddx-new', null); ss.set('ddx-saved', null); ss.set('ddx-box', null)
   const back = was && Date.now() - was.at < 36e5; if (back && was.wall) (await import('./wall.js')).recall(was.wall); await go(id ? 'now' : back && was.tab || 'now', { scroll: back && !id ? was.y : 0 })
   if (id) { const w = await store.get(id).catch(() => null); if (w) { store.note('done', keyOf(w), w.way); (await import('./after.js')).openAfter(w) } }
   // 画到一半，手机把这一页收走了：打开就回到那一张、那一步
@@ -123,8 +125,8 @@ if ('serviceWorker' in navigator && (location.protocol === 'https:' || location.
   const r = await navigator.serviceWorker.ready, app = matchMedia('(display-mode: standalone)').matches || navigator.standalone || location.hostname === 'localhost'
   // 装到桌面以后：墙上的小图全部存好，没有网也看得到整面墙。没装的，只存眼前看过的这些。大图看过的才存
   //   先存看过的，再存每一种画风的封面：在地铁里第一次点「画风」，也看得到
-  const covers = STYLES.map(s => picOf(s.face)).filter(Boolean).map(p => urlOf(p, 't')); const q = await navigator.storage?.estimate?.().catch(() => null), roomy = !q?.quota || q.quota - q.usage > 15e7, got = () => performance.getEntriesByType('resource').map(e => e.name).filter(u => /\/pics\/.*\.webp/.test(u))          // got：后台还没接手以前就看过的
-  const more = () => r.active?.postMessage({ wall: [...new Set([...got(), ...[...document.querySelectorAll('.wall img')].map(i => i.src), ...covers, ...(app && roomy ? PICS.map(p => urlOf(p, 't')) : [])])] })
+  const covers = STYLES.map(s => picOf(s.face)).filter(Boolean).map(p => urlOf(p, 't')); const q = await navigator.storage?.estimate?.().catch(() => null), roomy = !q?.quota || q.quota - q.usage > 15e7, got = () => performance.getEntriesByType('resource').map(e => e.name).filter(u => /\/pics\/.*\.webp|\/en\//.test(u))          // got：后台还没接手以前就看过的，和英文版的字（第一次来就存，下次没有网也打得开）
+  const words = window.EN ? ['ui.json', 'pics.json', 'more.json', 'rules.js', 'en.css', 'fonts/coop-m.woff2', 'fonts/coop.woff2'].map(f => new URL('en/' + f, location.href).href) : [], more = () => r.active?.postMessage({ wall: [...new Set([...words, ...got(), ...[...document.querySelectorAll('.wall img')].map(i => i.src), ...covers, ...(app && roomy ? PICS.map(p => urlOf(p, 't')) : [])])] })
   if (!navigator.connection?.saveData) { setTimeout(more, app ? 8000 : 2500); addEventListener('online', () => setTimeout(more, 3000)) }          // 断过网，那一趟就停了：有网了接着存
 }).catch(e => console.warn('sw', e.message))
 navigator.storage?.persist?.().catch(() => {})

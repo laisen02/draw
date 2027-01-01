@@ -1,5 +1,5 @@
 // 画完以后：你的和原来的放在一起；下面几条路接着走。没有夸奖，没有分数。
-import { el, btn, roll, signed, MOUSE } from './kit.js'
+import { el, btn, roll, signed, md, MOUSE } from './kit.js'
 import { PICS, SRC, picOf, at, signOf } from '../pics/index.js'
 import { styleOf, picsOf, openStyle } from './styles.js'
 import { others as stylesFor, like as inStyle } from './restyle.js'
@@ -46,12 +46,12 @@ function naming(w, W) {
   box.append(el('h2', '', '这是谁？'), el('div', 'acts', i, btn('就叫这个', () => save(i.value))), C.size ? el('div', 'chips', ...[...C.keys()].slice(-6).map(n => btn('是' + n, () => save(n)))) : ''); return box
 }
 async function learned(w, root, two) {
-  const W0 = await store.works(), who = w.extra.who; if (who) { const L = (cast(W0).get(who) || []).filter(x => x.drew); if (L.length > 1) two.after(sec(who + '，一次一次的', ...L.slice(-12).map(x => { const b = btn('', async () => (await import('./mine.js')).openWork(x), 'work' + (x.id === w.id ? ' on' : '')); b.append(mineOf(x), el('span', '', new Date(x.at).toLocaleDateString('zh-CN', { month: 'numeric', day: 'numeric' }))); return b }))) }
+  const W0 = await store.works(), who = w.extra.who; if (who) { const L = (cast(W0).get(who) || []).filter(x => x.drew); if (L.length > 1) two.after(sec(who + '，一次一次的', ...L.slice(-12).map(x => { const b = btn('', async () => (await import('./mine.js')).openWork(x), 'work' + (x.id === w.id ? ' on' : '')); b.append(mineOf(x), el('span', '', md(x.at))); return b }))) }
   const fr = w.extra.friend, FL = fr ? W0.filter(x => x.extra?.friend === fr && x.drew) : []; if (FL.length > 1) two.after(sec('每个月画一次：' + fr.replace(/^(free|who):/, ''), ...FL.slice(-12).map(x => { const b = btn('', async () => (await import('./mine.js')).openWork(x), 'work' + (x.id === w.id ? ' on' : '')); b.append(mineOf(x), el('span', '', new Date(x.at).toLocaleDateString('zh-CN', { month: 'long' }))); return b })))
   const { PATHS } = await import('../learn/index.js'), M = await import('./learn.js'), [a, b, c] = w.extra.learn.split('/'), P = PATHS.find(p => p.id === a), S = P?.parts.flatMap(x => x.st) || [], s = S.find(x => x.id === b); if (!s) return; const W = (await store.works()).filter(x => x.extra?.learn?.startsWith(a + '/' + b + '/') && x.drew), d = s.do.find(x => x.id === c), rest = s.do.filter(x => x !== d && !W0.some(q => q.extra?.learn === a + '/' + b + '/' + x.id)), full = W0.filter(q => q.extra?.learn?.startsWith(a + '/' + b + '/')).length >= Math.min(3, s.do.length) && c !== 'heart', nx = S[S.indexOf(s) + 1]
   if (w.extra.mem && w.extra.ok == null) two.after(could(w, d?.ref.t === 'none'))
   if (!who && w.drew !== false && w.how !== 'none' && (d?.ref.t === 'mix' || (typeof s.who === 'string' ? d && s.who.includes(d.id) : s.who))) two.after(naming(w, W0))
-  if (W.length > 1) root.append(sec('你在这一站画过的', ...[...W].reverse().slice(0, 12).map(x => { const b = btn('', async () => (await import('./mine.js')).openWork(x), 'work' + (x.id === w.id ? ' on' : '')); b.append(mineOf(x), el('span', '', new Date(x.at).toLocaleDateString('zh-CN', { month: 'numeric', day: 'numeric' }))); return b })))
+  if (W.length > 1) root.append(sec('你在这一站画过的', ...[...W].reverse().slice(0, 12).map(x => { const b = btn('', async () => (await import('./mine.js')).openWork(x), 'work' + (x.id === w.id ? ' on' : '')); b.append(mineOf(x), el('span', '', md(x.at))); return b })))
   if (w.how === 'photo' && ['face', 'turn', 'hair', 'eye'].includes(b) && !(full && [].concat(s.ok || []).some(t => t.includes('对着灯')))) two.after(el('p', 'note', '把这一页翻过来，对着灯看：哪里歪了，一眼就看得出。'))
   root.append(el('section', 'rel', ...(full ? [].concat(s.ok || []) : []).map((t, i) => el('p', 'note', (i ? '' : '这一站看的是：') + t)), el('div', 'acts', d && c !== 'heart' ? btn('再来一次', () => M.startDrill(P, s, d), 'main') : '', ...rest.slice(0, 2).map(x => btn(x.n, () => M.startDrill(P, s, x))), nx ? btn('下一站：' + nx.n, () => { closeAll(); M.openStation(P, nx) }) : '')))
 }

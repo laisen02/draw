@@ -24,7 +24,9 @@ export function ballpoint(canvas, opt = {}) {
   const dot = (ctx, p) => { ctx.fillStyle = `rgba(${color.join(',')},.95)`; ctx.beginPath(); ctx.arc(p.x, p.y, base * 0.72, 0, 7); ctx.fill() }
   // 一笔从落笔的那一点开始，到抬手的那一点为止：每一小段只画到两点的中间，所以头尾要各补半段，不然圆圈合不上
   const head = (ctx, s) => seg(ctx, s[0], s[0], s[1], 1), tail = (ctx, s, n = s.length) => seg(ctx, s[n - 2], s[n - 1], s[n - 1], n, speed(s[n - 2], s[n - 1]))
-  const paintStroke = (ctx, s) => { dot(ctx, s[0]); if (s.length < 2) return; head(ctx, s); for (let i = 2; i < s.length; i++) seg(ctx, s[i - 2], s[i - 1], s[i], i); tail(ctx, s) }
+  // opt.tap：点一下（几乎没有动）就是一个大一点的圆点，像真的用笔尖按了一下。闭着眼睛画完，点眼睛的时候用
+  const tapped = s => opt.tap && s.every(p => Math.hypot(p.x - s[0].x, p.y - s[0].y) < 5), spot = (ctx, p) => { ctx.fillStyle = `rgba(${color.join(',')},.95)`; ctx.beginPath(); ctx.arc(p.x, p.y, base * opt.tap, 0, 7); ctx.fill() }
+  const paintStroke = (ctx, s) => { if (tapped(s)) return spot(ctx, s[0]); dot(ctx, s[0]); if (s.length < 2) return; head(ctx, s); for (let i = 2; i < s.length; i++) seg(ctx, s[i - 2], s[i - 1], s[i], i); tail(ctx, s) }
   const redraw = () => { if (!g) return; g.setTransform(dpr, 0, 0, dpr, 0, 0); g.clearRect(0, 0, W, H); strokes.forEach(s => paintStroke(g, s)) }
   const pt = e => { const r = canvas.getBoundingClientRect(), k = canvas.clientWidth / r.width; return { x: (e.clientX - r.left) * k, y: (e.clientY - r.top) * k, t: e.timeStamp, p: e.pressure } }
   let sawPen = false          // 用过触控笔以后，手掌（手指）搁在纸上都不算；手掌先碰到的那一道，笔一落下就拿掉
@@ -34,7 +36,7 @@ export function ballpoint(canvas, opt = {}) {
     const more = e.getCoalescedEvents?.()
     for (const ev of (more && more.length ? more : [e])) { const p = pt(ev), q = cur[cur.length - 1]; if (Math.hypot(p.x - q.x, p.y - q.y) < 0.8) continue; cur.push(p); if (cur.length > 2) seg(g, cur[cur.length - 3], cur[cur.length - 2], p, cur.length - 1); else head(g, cur) }
   })
-  const end = e => { if (!cur || e.pointerId !== cur.id) return; if (cur.length > 1) tail(g, cur); cur = null; opt.onend && opt.onend(strokes.length) }
+  const end = e => { if (!cur || e.pointerId !== cur.id) return; if (tapped(cur)) redraw(); else if (cur.length > 1) tail(g, cur); cur = null; opt.onend && opt.onend(strokes.length) }
   canvas.addEventListener('pointerup', end); canvas.addEventListener('pointercancel', end)
   const ro = new ResizeObserver(fit); ro.observe(canvas); fit()
   return {
