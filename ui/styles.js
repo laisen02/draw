@@ -1,6 +1,6 @@
 // 画风：看得到、有得选。一整页的画风；点一种进去：怎么一眼认出来、用圆珠笔怎么画、先画哪张、这种画风的全部图。
 //   数据：pics/styles.js（由 tools/styles.py 从 content/pics/styles.json 和每一套的清单生成）
-import { $, el, btn, roll, signed, columns, jumper, CALM, retry, md } from './kit.js'
+import { $, el, btn, svg, roll, signed, columns, jumper, CALM, retry, md } from './kit.js'
 import { FAMS, STYLES, OF, FAMOUS, WORDS } from '../pics/styles.js'
 import { PICS, picOf, at, signOf } from '../pics/index.js'
 import { thingOf, famous, known } from './find.js'
@@ -32,6 +32,8 @@ export const styled = (x, list) => { const t = tile(x.p, list); $('.cap', t)?.re
 // 同一个杯子，六种画风：一眼就懂画风是什么。照片那一页也用它
 export const CUPS = [['manga', '日漫'], ['comic', '欧美漫画'], ['clean', '干净的线'], ['wood', '老版画'], ['cross', '交叉线'], ['stip', '只用点']]
 //   shot：最前面加一对「彩色的动画图 → 变成的线」。那张线是这个网页自己变的，没有人动过（图：东北俊子，官方公开给大家用的）
+// 照片 → 线 → 你画的：一眼看懂「照片」这一格做什么（照片：Henning Makholm，公有领域；蓝色那张是示意）
+export function mug3() { const one = (src, n) => { const i = new Image(); i.src = 'photo/demo/' + src + '.webp'; i.alt = ''; retry(i); return el('figure', '', i, el('figcaption', '', n)) }, to = () => { const a = svg('M3 8c5 2.600 10 2.600 15-.4M14 4l4.400 3.600-3.400 4.600', '0 0 22 16'); return a }; const E = window.EN; return el('div', 'mug3', one('mug-photo', E ? 'Your photo' : '照片'), to(), one('mug-line', E ? 'The lines' : '线'), to(), one('mug-drawn', E ? 'Your drawing' : '你画的')) }          // 英文不能用字典里那几个字：「照片」也是下面那一格的名字
 export function cups(shot = false) { const r = el('div', 'row cups' + (shot ? ' shot' : '')), one = (src, n) => { const d = el('div', 'cupone'), i = new Image(); i.src = 'photo/demo/' + src + '.webp'; i.alt = n; retry(i); d.append(i, el('small', '', n)); r.append(d) }; if (shot) { one('s-anime', '一张动画图'); one('s-animeline', '几秒后，变成线'); r.lastChild.classList.add('to') } one('photo', '一杯茶'); for (const [k, n] of CUPS) one('s-' + k, n); return roll(r) }
 // 画画的人都知道、可是没有人告诉过你的几件事（出处在 docs/research/11 第四节）
 const TIPS = [

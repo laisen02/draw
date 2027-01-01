@@ -2,7 +2,7 @@
 <html lang="zh-Hans">
 <head>
 <meta charset="utf-8">
-<meta http-equiv="Content-Security-Policy" content="default-src 'self' blob: data:; connect-src 'self' blob: data: https://api.github.com; script-src 'self' 'unsafe-inline' 'wasm-unsafe-eval' blob:; worker-src 'self' blob:; style-src 'self' 'unsafe-inline'">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self' blob: data:; connect-src 'self' blob: data: https://api.github.com https://identitytoolkit.googleapis.com https://securetoken.googleapis.com https://firestore.googleapis.com; script-src 'self' 'unsafe-inline' 'wasm-unsafe-eval' blob:; worker-src 'self' blob:; style-src 'self' 'unsafe-inline'">
 <meta name="referrer" content="no-referrer">
 <meta name="robots" content="noindex, nofollow">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
@@ -24,6 +24,8 @@
 <link rel="modulepreload" href="learn/measure.js">
 <link rel="modulepreload" href="ui/store.js">
 <link rel="modulepreload" href="pics/styles.js">
+<link rel="modulepreload" href="ui/song.js">
+<link rel="modulepreload" href="ui/oneline.js">
 <link rel="modulepreload" href="ui/guide.js">
 <link rel="modulepreload" href="ui/manga.js">
 <link rel="modulepreload" href="ui/find.js">
@@ -46,6 +48,7 @@
 <link rel="modulepreload" href="ui/cats.js">
 <link rel="modulepreload" href="pics/cast.js">
 <link rel="modulepreload" href="ui/wall.js">
+<link rel="modulepreload" href="ui/halfpic.js">
 <link rel="modulepreload" href="ui/today.js">
 <link rel="modulepreload" href="pics/lutz.js">
 <link rel="modulepreload" href="pics/japan.js">
@@ -89,8 +92,8 @@ performance.setResourceTimingBufferSize?.(1500); { const h = new Date().getHours
 </head>
 <body>
 <nav id="tabs" aria-label="去哪里"></nav>
-<main id="view"><p id="boot">正在打开。</p></main><script>if (window.EN) { boot.textContent = 'Opening.'; tabs.setAttribute('aria-label', 'Where to') }</script>
-<style>#boot { padding: 34vh 24px 0; text-align: center; color: #181716; font: 18px/1.6 sans-serif; animation: boot .3s .7s both } @keyframes boot { from { opacity: 0 } } #boot button { display: block; margin: 18px auto; padding: 12px 26px; border-radius: 99px; background: #181716; color: #fff; border: 0; font: inherit }</style>
+<main id="view"><p id="boot">正在打开。</p></main><script>{ const k = /[?&]p=([\w-]+)\/([\w-]+)/.exec(location.search); if (k) { const i = new Image; i.alt = ''; i.id = 'first'; i.src = 'pics/' + k[1] + '/t/' + k[2] + '.webp'; boot.before(i) } }</script><script>if (window.EN) { boot.textContent = 'Opening.'; tabs.setAttribute('aria-label', 'Where to') }</script>
+<style>#first { position: absolute; left: 50%; top: 20vh; translate: -50% 0; width: min(52vw, 300px); max-height: 46vh; object-fit: contain } #first + #boot { padding-top: 70vh } #boot { padding: 34vh 24px 0; text-align: center; color: #181716; font: 18px/1.6 sans-serif; animation: boot .3s .7s both } @keyframes boot { from { opacity: 0 } } #boot button { display: block; margin: 18px auto; padding: 12px 26px; border-radius: 99px; background: #181716; color: #fff; border: 0; font: inherit }</style>
 <script>{ // 网慢、断在半路：不要是一整页白。程序没拿到就说一声，网回来自己重开
   const b = document.getElementById('boot'), ok = () => document.documentElement.classList.contains('ready') || !b.isConnected, say = () => { if (ok() || b.dataset.on) return; b.dataset.on = 1; b.textContent = window.EN ? 'It didn’t arrive. Is the internet off?' : '没拿到，网断了吗？'; const x = document.createElement('button'); x.textContent = window.EN ? 'Try again' : '再试一次'; x.onclick = () => location.reload(); b.append(x); if (window.EN) { const z = document.createElement('button'); z.textContent = '中文'; z.onclick = () => { try { localStorage.setItem('ddx-lang', 'zh'); sessionStorage.removeItem('ddx-lang') } catch {} location.href = location.pathname + '?lang=zh' }; b.append(z) } }
   window.lostboot = say; addEventListener('error', e => { if (e.target.tagName === 'SCRIPT') say() }, true); setTimeout(say, 25000); addEventListener('online', () => ok() || location.reload()) }</script>

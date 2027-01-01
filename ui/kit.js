@@ -20,8 +20,8 @@ export function el(tag, cls = '', ...kids) {
 }
 // 一句话只在标点后面换行，不从词的中间断开
 export const phrase = (e, t) => { if (window.tr) { e.replaceChildren(window.tr(String(t || ''))); return e } e.replaceChildren(...(String(t || '').match(/[^，。；：？！]+[，。；：？！」]*|[，。；：？！]+/g) || []).map(s => el('span', 'ph', s))); return e }
-// 画下面那行小字：几月几日。英国人把 3/12 读成十二月三日，所以英文写 12 Mar
-export const md = t => new Date(t).toLocaleDateString(window.EN ? 'en-GB' : 'zh-CN', { month: window.EN ? 'short' : 'numeric', day: 'numeric' })
+// 画下面那行小字：1月2日，英文 2 Jan。不写 1/2（会读成「二分之一」，也有人读成二月一日）。快一年以前的才加上哪一年，不然同一天的两次分不出来
+export const md = t => new Date(t).toLocaleDateString(window.EN ? 'en-GB' : 'zh-CN', { ...(Date.now() - t > 300 * 864e5 ? { year: 'numeric' } : {}), month: window.EN ? 'short' : 'long', day: 'numeric' })
 export const btn = (text, on, cls = '') => { const b = el('button', cls, text); b.type = 'button'; if (on) b.onclick = on; return b }
 export const svg = (d, box = '0 0 24 24') => { const s = document.createElementNS('http://www.w3.org/2000/svg', 'svg'); s.setAttribute('viewBox', box); s.setAttribute('aria-hidden', 'true'); for (const x of [].concat(d)) { const p = document.createElementNS('http://www.w3.org/2000/svg', 'path'); p.setAttribute('d', x); s.append(p) } return s }
 export const cv = (w, h) => { const c = document.createElement('canvas'); c.width = Math.max(1, Math.round(w)); c.height = Math.max(1, Math.round(h)); return c }

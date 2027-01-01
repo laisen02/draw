@@ -11,6 +11,8 @@ export const GROUPS = [
 const is = (p, f) => (p.f || []).includes(f), busy = p => p.d >= 3 || is(p, '密')          // 真的画得密的（不是黑的多）
 export const alive = p => p.mine || p.t.some(t => ['动物', '鸟', '鱼虫', '人', '脸', '怪物'].includes(t)), scene = p => p.t.some(t => ['风景', '花纹'].includes(t))          // 有脸的、会动的；风景和花纹不会说话
 const face = p => p.t?.some(t => t === '人' || t === '脸')          // 日漫的脸多半只剪到肩膀，没有外形。话泡、心情、四格不靠外形，一样能用
+// 外形圆滚滚一团，涂黑、装花纹以后认不出是什么的动物和人（外形的面积占凸包九成以上，照 b/ 里的外形量的）：这两种画法不先给
+const BLOB = new Set('lutz:rabbit-lie,bald-laugh,round-man,clown-tooth,bald-grump,clown-hat,bald-wow,bald-smile japan:moonbear,lionfront,catcurl,puppyback,snowball,bigjar,whisper,boxnap,potpeek,sackhole,bigsack,rabbitpot,frog,hotei psf:hedgehog real:beret old:elephant,dogcurl,elephantback manga:koalahang,pumpkinhead toon:goop-heart,beard-curl,box-face,curl-face,egg-face comic:t-bedcat now:stripeshades,heartgran,crossgirl,knitbear,luckycat east:snowman,bossback,chentuan book:c-woman,x-a manga2:tailnap,kneesnap,cherryhead,blackback,shadoweyes more:erlang,laoyuan,guantai,baogong,caocao,shidanai,baldface,gogglehead card:gside manga3:quietsmile,longblack manga6:scarf,cape,furshawl,windowgaze,deadpan,armsfold,catband,firehelmet,leanclose,roundsmile,fistscheer,crossarms,laughfold,chinrub,apronback jan:w-head'.split(' ').flatMap(x => { const [s, l] = x.split(':'); return l.split(',').map(i => s + '/' + i) })), blob = p => BLOB.has(p.key)
 export const WAYS = [
   { id: 'copy', g: 'a', n: '照着画', l: '看一眼，在本子上画一笔。', when: '什么时候都行', say: '先看大的，再看小的。看一眼，画一笔。', lv: true, fit: () => 1, min: m => m },
   { id: 'steps', g: 'a', n: '一步一步', l: '从第一笔开始，一次加一点。', when: '觉得自己不会画的时候', say: '蓝色是这一步新加的。', fit: p => MEASURE[p.key] ? 0 : p.s ? 1.3 : p.b && p.k ? (p.d > 1 ? .8 : .6) : p.k ? .5 : face(p) || p.b ? .4 : 0, min: m => m },
@@ -34,8 +36,8 @@ export const WAYS = [
   { id: 'mood', g: 'm', n: '加个心情', l: '一个小记号，就知道它在想什么。', when: '想让它有点脾气的时候', say: '先画它，再在头旁边加一个小记号。', lv: true, fit: p => scene(p) ? 0 : p.b ? (alive(p) ? .58 : .42) : face(p) ? .56 : 0, min: m => m + 1 },
   { id: 'four', g: 'm', n: '画成四格', l: '四个框，一件小事。', when: '想讲点什么的时候', say: '先画四个框。前两格照着画，后两格你来。', lv: true, fit: p => scene(p) ? 0 : p.b ? (alive(p) ? .5 : .36) : face(p) ? .48 : 0, min: m => Math.max(12, m * 1.6) },
 
-  { id: 'dark', g: 'c', n: '涂成黑影', l: '描个外形，来回涂黑。', when: '不想动脑、心里烦的时候', say: '先描外形，再来回涂，涂到黑。', fit: p => p.b ? .64 : 0, min: m => Math.max(4, m * .6) },
-  { id: 'fill', g: 'c', n: '装花纹', l: '外形里面，一格一格填花纹。', when: '只想让手一直动的时候', say: '先画外形，再把花纹一个挨一个装进去。', fit: p => p.b && (p.a || 0) > .2 ? .78 : p.b ? .3 : 0, min: m => Math.max(12, m * 1.6) },
+  { id: 'dark', g: 'c', n: '涂成黑影', l: '描个外形，来回涂黑。', when: '不想动脑、心里烦的时候', say: '先描外形，再来回涂，涂到黑。', fit: p => blob(p) ? .05 : p.b ? .64 : 0, min: m => Math.max(4, m * .6) },
+  { id: 'fill', g: 'c', n: '装花纹', l: '外形里面，一格一格填花纹。', when: '只想让手一直动的时候', say: '先画外形，再把花纹一个挨一个装进去。', fit: p => blob(p) ? .05 : p.b && (p.a || 0) > .2 ? .78 : p.b ? .3 : 0, min: m => Math.max(12, m * 1.6) },
   { id: 'dots', g: 'c', n: '只用点', l: '不画线，一点一点点出来。', when: '想安安静静坐一会儿的时候', say: '不画线，只用点。黑的地方点密一点，白的地方空着。', fit: p => p.b ? .54 : .2, min: m => Math.max(12, m * 1.8) },
   { id: 'shade', g: 'c', n: '地上的影子', l: '画完它，再画躺在地上的影子。', when: '画完了还想再画一点的时候', say: '先画它，再用斜线排出它的影子。', lv: true, fit: p => p.b ? .55 : 0, min: m => m * 1.4 },
   { id: 'mix', g: 'c', n: '两张凑一张', l: '让两个不认识的碰到一起。', when: '手痒、想捣乱的时候', say: '两个都画，画在同一张纸上。大小随你。', lv: true, fit: p => p.b ? .58 : .1, min: m => m * 1.7 },
@@ -67,7 +69,7 @@ export const MORE = {
   peek: ['只看五秒。', '过一个钟头再画。', '看一眼窗外，转过身来画。'],
   slow: ['放下手机，眼睛沿着杯子的边慢慢走，手跟着画。', '再慢一点，一圈走三分钟。', '画你自己的左手。'],
   fast: ['最后再来一个，五秒钟。', '四个排成一排，让它跑起来。', '画窗外走过的人，走掉就换下一个。'],
-  dark: ['涂它外面，让它自己留白。', '几个影子站成一排，让别人猜是谁。', '拿灯照一样东西，描它落在纸上的影子。'],
+  dark: ['把外面涂黑，里面留白。', '几个影子站成一排，让别人猜是谁。', '拿灯照一样东西，描它落在纸上的影子。'],
   fill: ['每一块装不一样的花纹。', '花纹自己编：画一个小记号，一直重复它。', '下面密，上面疏，越往上越少。'],
   mix: ['让它们说一句话，写在旁边。', '头是这一个，身体是那一个。', '三个一起来，画成一张明信片。'],
   restyle: ['同一只猫，画六种画风，排成一排。', '画你自己，用你最喜欢的那种画风。', '头用一种画风，身体用另一种。', '不看例子，凭记得的再画一次。'],
@@ -89,11 +91,11 @@ export function waysFor(p) {
   return L.sort((a, b) => (b.w.id === 'copy') - (a.w.id === 'copy') || b.s - a.s)
 }
 const LV = [.25, .5, 1, 1.6]
-export const minutes = (way, p, lv = 2) => { const w = wayOf(way), m = (p.m || 8) * (w.lv ? LV[lv] ?? 1 : 1); return Math.max(2, Math.round(w.min(m))) }
+export const minutes = (way, p, lv = 2) => { const w = wayOf(way), m = (p.m || 8) * (w.lv ? p.mine && lv === 1 ? .4 : LV[lv] ?? 1 : 1); return Math.max(2, Math.round(w.min(m))) }
 export const roughly = m => (m > 40 ? '' : '大概') + about(m)
 export const about = m => m <= 3 ? '两三分钟' : m <= 6 ? '五分钟' : m <= 12 ? '十分钟' : m <= 18 ? '一刻钟' : m <= 27 ? '二十多分钟' : m <= 40 ? '半小时' : '可以画很久'
 // 什么状况
 export const MOODS = [
   { id: 'any', n: '随便', say: '今天画点什么？' },          // say：点了这个状况，标题换成这一句，说说为什么给你这一张
-  { id: 'tired', n: '有点累', say: '画到哪算哪，随时能停。' }, { id: 'numb', n: '不想动脑', say: '不用想，手一直动就好。' }, { id: 'upset', n: '心里烦', say: '手重一点，画出去，都行。' }, { id: 'afraid', n: '怕画坏', say: '有图带着你，画歪了也算。' }, { id: 'itch', n: '手痒', say: '捣个乱，越怪越好。' }, { id: 'out', n: '在外面', say: '有笔有本子，随时能停。' }, { id: 'long', n: '有一下午', say: '不赶时间，慢慢画。' }, { id: 'look', n: '只看看', say: '看一张就好。' },
+  { id: 'tired', n: '有点累', say: '画到哪算哪，随时能停。' }, { id: 'numb', n: '不想动脑', say: '不用想，手一直动就好。' }, { id: 'upset', n: '心里烦', say: '手重一点，涂出边，都行。' }, { id: 'afraid', n: '怕画坏', say: '有图带着你，画歪了也算。' }, { id: 'itch', n: '手痒', say: '捣个乱，越怪越好。' }, { id: 'out', n: '在外面', say: '有笔有本子，随时能停。' }, { id: 'long', n: '有一下午', say: '不赶时间，慢慢画。' }, { id: 'look', n: '只看看', say: '看一张就好。' },
 ]

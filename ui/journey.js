@@ -9,7 +9,7 @@ import { tale, grid, words, count, dkey, mkey, cast } from './tale.js'
 import { styleBy, openStyle, picsOf, smallFace } from './styles.js'
 import { wayOf } from './verbs.js'
 import { PATHS } from '../learn/index.js'
-import { openStation, startDrill, againWho } from './learn.js'
+import { openStation, startDrill, againWho, showTab } from './learn.js'
 import { mineOf, tile, showTag } from './wall.js'
 import { openWork } from './mine.js'
 import { swipe, slide } from './swipe.js'
@@ -23,10 +23,10 @@ const sec = (t, note, ...k) => el('section', 'rel', el('h2', '', t), note ? el('
 export async function journey(root) {
   const [W0, friend] = await Promise.all([store.works().catch(() => []), store.small.get('friend')]), W = W0.map(w => ({ ...w, item: keyOf(w), raw: w })), T = tale({ works: W, sig: store.st.sig, picOf, drillName: names.drillName }), J = el('div', 'journey'); root.replaceChildren(J)
   if (!T.n) { J.append(el('p', 'note', '画过一张，这里就会开始有东西。')); return }
-  J.append(latest(W), T.pairs.length ? before(T) : '', T.n > 2 ? pal(W, friend) : '', ...PATHS.filter(P => [...T.learn.keys()].some(k => k.startsWith(P.id + '/'))).map(P => along(P, T, W)), T.styles.size && W.length > 5 ? walked(T, W) : '', months(T), byDay(T), W.length > 8 ? thinks() : '')
+  J.append(latest(W), T.pairs.length ? before(T) : '', T.n > 2 ? pal(W, friend) : '', ...PATHS.filter(P => [...T.learn.keys()].some(k => k.startsWith(P.id + '/'))).map(P => along(P, T, W)), T.styles.size && W.length > 5 ? walked(T, W) : '', T.ways.size > 1 ? sec('用过的画法', '', el('div', 'chips', ...[...T.ways].sort((a, b) => b[1].at(-1).at - a[1].at(-1).at).map(([id]) => btn(names.wayName(id), async () => (await import('./ways.js')).openWay(id))))) : '', months(T), byDay(T), W.length > 8 ? thinks() : '')
 }
 // ———— 最近画的：大大一张，往左滑看前面的 ————
-function latest(W) { const L = W.filter(w => w.drew).reverse().slice(0, 20); if (!L.length) return sec('最近画的', '画都在你的本子里。拍下来，就会出现在这里。', roll(el('div', 'row', ...[...W].reverse().slice(0, 9).map(w => card(w))))); return el('section', 'rel latest', roll(el('div', 'row slide', ...L.map(w => { const b = btn('', () => openWork(w.raw || w), 'big1'); b.append(mineOf(w), el('span', '', D(w.at) + '　' + titleOf(w))); return b })))) }
+function latest(W) { const L = W.filter(w => w.drew).reverse().slice(0, 20); if (!L.length) return sec('最近画的', '画都在你的本子里。拍下来，就会出现在这里。', roll(el('div', 'row', ...[...W].reverse().slice(0, 9).map(w => card(w))))); return el('section', 'rel latest', roll(el('div', 'row slide', ...L.map(w => { const b = btn('', () => openWork(w.raw || w), 'big1'); b.append(mineOf(w), el('span', '', md(w.at) + '　' + titleOf(w))); return b })))) }
 // ———— 以前和现在：同一张隔六个星期、同一样东西隔三个月，才放在一起。隔太近，好坏多半是碰巧 ————
 const gapOf = t => { const d = Math.round(t / 864e5); return d < 50 ? '六个星期' : d < 345 ? count(Math.round(d / 30.4)) + '个月' : d < 380 ? '一年' : (n => count(n >> 1) + '年' + (n % 2 ? '半' : ''))(Math.round(d / 182.5)) }
 function before(T) { const r = el('div', 'row pairs'); for (const p of T.pairs) { const q = picOf(p.k); r.append(el('div', 'pair2', el('p', '', p.why), el('div', '', card(p.a, D(p.a.at, { month: 'long' })), card(p.b, D(p.b.at, { month: 'long' }))), el('p', 'note', `中间隔了${gapOf(p.b.at - p.a.at)}。`))) } return sec('放在一起看', '左边是以前的。', roll(r)) }
@@ -35,15 +35,15 @@ const PAL = [['空着的那只手', ['看着你空着的那只手画，放成什
 export function drawPal(k) { const n = k.replace('free:', ''), x = PAL.find(x => x[0] === n); return startDrill({ id: 'friend' }, { id: 'pal', see: [] }, { id: 'm', m: 10, n, say: x?.[1] || ['慢慢画。', '写上今天的日期。'], ref: { t: 'none' }, friend: k }) }
 function pal(W, friend) {
   const box = el('section', 'rel'), put = f => { if (!f) { const C = [...cast(W).keys()]; return box.replaceChildren(el('h2', '', '挑一样，每个月画一次'), el('p', 'note', '一年以后，排成一排看。'), el('div', 'acts', ...PAL.map(([n]) => btn(n, () => set({ k: 'free:' + n, at: Date.now() }))), ...C.slice(0, 2).map(n => btn(n, () => set({ k: 'who:' + n, at: Date.now() }))))) }
-    const who = f.k.startsWith('who:') && f.k.slice(4), n = who || f.k.replace('free:', ''), L = W.filter(w => who ? w.extra?.who === who : w.extra?.friend === f.k), last = L.filter(w => w.drew).pop(); let sure = 0; const off = btn('换一样', () => { if (!sure) { sure = 1; off.textContent = '真的换？画过的都还在'; setTimeout(() => { sure = 0; off.textContent = '换一样' }, 4000); return } store.small.set('friend', null); put(null) }, 'q')
-    box.replaceChildren(el('div', 'h', el('h2', '', '每个月画一次：' + n), off), L.length ? roll(el('div', 'row', ...L.slice(-24).map(w => card(w, D(w.at, { month: 'long' }))))) : '', el('div', 'acts', btn(L.some(w => mkey(w.at) === mkey(Date.now())) ? '再画一次' : L.length ? '画这个月的' : '画第一次', () => who ? last && againWho(who, last) : drawPal(f.k)))) }, set = f => { store.small.set('friend', f); put(f) }; put(friend); return box
+    const who = f.k.startsWith('who:') && f.k.slice(4), n = who || f.k.replace('free:', ''), L = W.filter(w => who ? w.extra?.who === who : w.extra?.friend === f.k), last = L.filter(w => w.drew).pop(); let sure = 0; const off = btn('换一样', () => { if (!sure) { sure = 1; off.textContent = '真的换？画过的都还在'; setTimeout(() => { sure = 0; off.textContent = '换一样' }, 4000); return } store.small.set('friend', { k: '', at: Date.now() }); put(null) }, 'q')
+    box.replaceChildren(el('div', 'h', el('h2', '', '每个月画一次：' + n), off), L.length ? roll(el('div', 'row', ...L.slice(-24).map(w => card(w, D(w.at, { month: 'long' }))))) : '', el('div', 'acts', btn(L.some(w => mkey(w.at) === mkey(Date.now())) ? '再画一次' : L.length ? '画这个月的' : '画第一次', () => who ? last && againWho(who, last) : drawPal(f.k)))) }, set = f => { store.small.set('friend', f); put(f) }; put(friend?.k ? friend : null); return box
 }
 // ———— 学画：走过的那几站，摆你画的；不看图也画得出来的，另外说 ————
 function along(P, T, W) {
   const S = P.parts.flatMap(x => x.st), can = S.filter(s => { const L = (T.learn.get(P.id + '/' + s.id) || []).filter(w => w.extra.mem && w.extra.ok != null); return L.length && L[L.length - 1].extra.ok >= 0 }), r = el('div', 'row along'); for (const [i, s] of S.entries()) { const L = T.learn.get(P.id + '/' + s.id); if (!L) continue; const w = [...L].reverse().find(w => w.drew), b = btn('', () => openStation(P, s), 'cell on'), p = [...(s.see || []).map(x => x.k), ...s.do.flatMap(d => d.ref.L || [])].filter(k => k?.includes?.('/')).map(picOf).find(p => p && !signOf(p)); if (w) b.append(mineOf(w)); else { const i = new Image(); i.className = 'soft'; i.alt = ''; if (p) i.src = at(p, 't'); b.append(i) } b.append(el('small', '', s.n)); r.append(b) }
   requestAnimationFrame(() => { r.scrollLeft = r.scrollWidth })
-  const H = W.filter(w => w.drew && w.extra?.learn?.endsWith('/heart')), h = H.length > 1 ? el('div', '', el('p', 'note', '心里的日漫脸，什么都不看画的：'), roll(el('div', 'row', ...H.map(w => card(w, md(w.at)))))) : ''
-  return el('section', 'rel', el('div', 'h', el('h2', '', '学画：' + P.n), btn('接着学', () => go('learn', { tap: true }), 'q')), can.length ? el('p', 'note', `不看图画得出来的，${count(can.length)}样：${can.map(s => '「' + s.n + '」').join('')}。`) : '', roll(r), h)
+  const H = W.filter(w => w.drew && w.extra?.learn?.startsWith(P.id + '/') && w.extra.learn.endsWith('/heart')), h = H.length > 1 ? el('div', '', el('p', 'note', '心里的日漫脸，什么都不看画的：'), roll(el('div', 'row', ...H.map(w => card(w, md(w.at)))))) : ''
+  return el('section', 'rel', el('div', 'h', el('h2', '', '学画：' + P.n), btn('接着学', async () => { await go('learn', { tap: true }); showTab(P.id) }, 'q')), can.length ? el('p', 'note', `不看图画得出来的，${count(can.length)}样：${can.map(s => '「' + s.n + '」').join('')}。`) : '', roll(r), h)
 }
 // ———— 照着画：走过的画风、画过的东西。封面是你自己画的。没画过的只放三张，像你喜欢的 ————
 function walked(T, W) {
@@ -56,7 +56,7 @@ function openMine(s, W) { page(el('div', 'after', el('h1', '', s.n), el('p', 'no
 function openThing(k, L) { page(el('div', 'after', el('h1', '', k), el('p', 'note', '你画过的。'), row_(L), el('div', 'acts', btn('再找一张' + k + '来画', () => showTag('@' + k), 'alt'))), { name: 'allp' }) }
 // ———— 每个月一页：过完的月才有 ————
 function months(T) { const L = T.months.filter(M => M.id < mkey(Date.now()) && M.works.length > 2); return L.length ? sec('每个月一页', '', roll(el('div', 'row mons', ...L.map(M => { const b = btn('', () => openMonth(M), 'mon'), P = M.works.filter(w => w.drew).slice(-4); b.append(el('div', 'four4', ...(P.length ? P : M.works.slice(-4)).map(face)), ...(P.length ? [] : [...new Set(M.works.slice(-4).map(w => signOf(picOf(key_(w)) || {}) || ''))].filter(Boolean).map(signed)), el('b', '', (M.y === new Date().getFullYear() ? '' : M.y + ' 年 ') + monthName(M.m))); return b })))) : '' }
-function openMonth(M) { page(el('div', 'after month', el('h1', '', (M.y === new Date().getFullYear() ? '' : M.y + ' 年 ') + monthName(M.m)), ...words(M, names).map(t => el('p', 'say', t)), el('div', 'done-row', ...M.works.map(w => card(w, new Date(w.at).getDate() + ' 日')))), { name: 'allp' }) }
+function openMonth(M) { page(el('div', 'after month', el('h1', '', (M.y === new Date().getFullYear() ? '' : M.y + ' 年 ') + monthName(M.m)), ...words(M, names).map(t => el('p', 'say', t)), el('div', 'done-row', ...M.works.map(w => card(w)))), { name: 'allp' }) }
 export async function openMonthOf(id) { const W = (await store.works()).map(w => ({ ...w, item: keyOf(w), raw: w })), M = tale({ works: W, sig: store.st.sig, picOf, drillName: names.drillName }).months.find(m => m.id === id); if (M) openMonth(M) }
 // ———— 按日子看：自己点开才有。画过的那天摆那张画；空的日子只有日期，什么都不说 ————
 function byDay(T) { const s = el('section', 'rel'), b = btn('按日子看', () => { s.replaceChildren(calendar(T)) }, 'alt'); s.append(b); return s }

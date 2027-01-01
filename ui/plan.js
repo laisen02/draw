@@ -34,6 +34,8 @@ export function because(p, { L, works, picOf, visit = 0 }) {
   // 说得出的可能不只一句：轮着说，不要天天同一句
   const C = []; if (who && single(who) && own(q => !q.mine && whoOf(q, SRC) === who) >= 3) C.push(`${who}画的。这个人的画，你画过好几张。`); if (s && own(q => styleId(q) === s.id) >= 3) C.push(`你画过好几张「${s.n}」。`); if (x && own(q => thingOf(q) === x) >= 3) C.push(`你画过好几张${x.k}。`); if (fam && L.want?.has('&' + fam.id)) C.push(`你说想多看${fam.n}。`)
   if (C.length) return C[visit % C.length]
+  // 才画过几张的人：同一个人画的，就说出来，不说「随便挑的」
+  { const l = works.filter(w => !w.extra?.learn).pop(), q = l && picOf(l.item); if (q && !q.mine && !p.mine && q !== p && who && single(who) && whoOf(q, SRC) === who) return `和上次那张「${q.n}」是同一个人画的。`; if (q && s && q !== p && styleId(q) === s.id) return `和上次那张是同一种画风：「${s.n}」。` }
   return own(() => true) >= 5 && likesOf(p, L) > .3 ? '有点像你平常会画的。' : ''
 }
 // ———— 难不难：一张图配一种画法 ————
@@ -42,7 +44,7 @@ export const level = (p, way, lv = 2) => Math.max(1, step(p) - (way === 'piece' 
 const egg = p => p.t.includes('脸') && !/侧/.test(p.n)          // 正面的脸：涂成黑影，看不出是谁
 const can = (p, way) => wayOf(way).fit(p) > .12 && !(p.rooms || []).some(r => r.w === way)          // 和 verbs.js 的 waysFor 同一条规矩，只是快
 export function fitWay(p, lo, hi, r = Math.random, most = Infinity, least = 0) {          // most、least：手上有几分钟。整张太久，就给一小块，不要把图拿走
-  const O = [p.s && ['steps', 2], MEASURE[p.key] && r() < .6 && ['build', 2], ['copy', 2], !p.s && MEASURE[p.key] && ['build', 2], p.k && ['copy', 1], can(p, 'piece') && ['piece', 2]].filter(Boolean)
+  const O = [p.s && !MEASURE[p.key] && ['steps', 2], MEASURE[p.key] && (!p.s || r() < .6) && ['build', 2], ['copy', 2], p.k && ['copy', 1], can(p, 'piece') && ['piece', 2]].filter(Boolean)
   for (const [way, lv] of O) { const s = level(p, way, lv); if (s < lo || s > hi) continue; const m = most < Infinity || least ? minutes(way, p, lv) : 0; if (m <= most && m >= least) return { way, lv, s } } return null
 }
 // 主人画过的每一次：顺不顺、当时说了什么。给 grow.js 的 feel() 看
@@ -56,7 +58,7 @@ export function track({ works, sig = [], asks = [], picOf, now }) {
 //   哪一种当大的那张，按第几次来轮，不按星期几轮（只有周末画的人，按星期轮会永远拿不到某几种）。返回一串，「换一张」就往下拿
 const TURN = ['safe', 'next', 'safe', 'new', 'next'], TURNW = ['safe', 'next', 'safe', 'new', 'safe', 'next', 'safe'],          // TURNW：主人自己说过想多看哪一堆，顺手的就多来几次
   SHIFT = { tired: -2, numb: -1, upset: -1, afraid: -2, out: -1, long: 2 }, MOODY = { tired: ['stick', 'cute', 'oneline', 'ryakuga', 'icons'], numb: ['zentangle', 'crest', 'fillup'], upset: ['bw', 'scratchy', 'horror', 'beasts'], afraid: ['stick', 'chibi', 'cute', 'ugly', 'icons', 'drawbook'], itch: ['gag', 'rubber', 'ugly', 'yokai', 'strip', 'gagone'], out: ['sketch', 'urban', 'oneline', 'stick'], long: ['seinen', 'shonen', 'shojo', 'alice', 'lianhuan', 'specimen', 'picturebook', 'tattoo'] }
-const MWAY = { numb: ['fill', 'dots', 'dark'], upset: ['dark', 'dash', 'fast'], itch: ['talk', 'mix', 'mood', 'add', 'four', 'blind'], out: ['one', 'peek', 'copy'], tired: ['dark', 'one', 'copy'], afraid: ['steps', 'half', 'copy'], long: ['copy'] }
+const MWAY = { numb: ['fill', 'dots', 'dark'], upset: ['dark', 'dash', 'fast'], itch: ['talk', 'mix', 'mood', 'add', 'four', 'blind'], out: ['one', 'peek', 'copy'], tired: ['dark', 'one', 'copy'], afraid: ['steps', 'copy'], long: ['copy'] }
 export function today(o, turn = 0) {
   const { pics, picOf, works = [], kept = [], my = [], seen = {}, sig = [], asks = [], L, now, visit = 1, avoid = [], mood = 'any', shown = {}, min = 0, only = '' } = o,          // only：主人自己点过的画法，挑图的时候先挑用得上的
     round = Math.floor(turn / 3), seed = dayseed(new Date(now)) + round * 101 + hash(mood) + works.length * 7, r = rnd(seed), log = o.log || track(o), f = feel(log, now), s = f.back ? Math.min(3, f.use) : clamp(f.use + (SHIFT[mood] || 0), 1, 9), th = theme(now)
@@ -73,7 +75,7 @@ export function today(o, turn = 0) {
   if (last && LW.extra?.lv === 1 && last.d > 1 && daysBetween(LW.at, now) >= 1 && daysBetween(LW.at, now) <= 5 && !avoid.includes(last.key) && step(last) <= s + 2) out.next = { p: last, way: 'copy', lv: 2, why: '上次画了它的简单版。今天画完整的。' }
   if (!out.next) { const st = last && styleId(last), x = last && thingOf(last), near = last ? pics.filter(p => p !== last && (st && styleId(p) === st || x && thingOf(p) === x)) : [], wk = pics.filter(p => fits(p, th)), week = !near.length || visit % 2 === 1, q = wide(week ? wk : near, s - 1, s, 1, p => week ? fits(p, th) * .35 : 0); if (q) { const y = thingOf(q.p); out.next = { ...q, why: week ? `这个星期的题目：${th.n}。` : y && y === x ? `上次画了${x.k}，再来一张。` : `和上次那张是同一种画风：「${SN.get(st).n}」。` } } }
   // 留着的：过了两个星期还没画；自己放进来的照片。六次里最多一次
-  if ((visit % 6 === 2 || turn) && !f.back) { const K = [...kept.filter(x => x.k[0] !== '%' && now - x.at > 14 * DAY && !drawn.has(x.k)).map(x => [picOf(x.k), `你${ago(x.at, now)}留着的。`]), ...my.filter(p => !drawn.has(p.key)).map(p => [p, '你自己放进来的。'])].filter(([p]) => p && !used.has(p.key) && now - (seen[p.key]?.g || 0) > 21 * DAY), k = K[r() * K.length | 0]; if (k) { used.add(k[0].key); out.kept = { p: k[0], ...(fitWay(k[0], 1, s, r) || { way: 'copy', lv: k[0].k ? 1 : 2, s }), why: k[1] } } }
+  if ((visit % 6 === 2 || turn) && !f.back) { const K = [...kept.filter(x => x.k[0] !== '%' && now - x.at > 14 * DAY && !drawn.has(x.k)).map(x => [picOf(x.k), `你${ago(x.at, now)}留着的。`]), ...my.filter(p => !drawn.has(p.key)).map(p => [p, '你自己放进来的。'])].filter(([p]) => p && !used.has(p.key) && now - (seen[p.key]?.g || 0) > 21 * DAY), k = K[r() * K.length | 0]; if (k) { used.add(k[0].key); out.kept = { p: k[0], ...(k[0].mine ? { way: 'copy', lv: k[0].lv0 ?? 2, s } : fitWay(k[0], 1, s, r) || { way: 'copy', lv: k[0].k ? 1 : 2, s }), why: k[1] } } }
   // 顺手的：先在他喜欢的那一堆里找，难度刚好的画完了，就往容易的找；都没有，才给别的（不然画久了，越来越少是他喜欢的）
   const fond = L.want?.size ? p => L.want.has('&' + SN.get(styleId(p))?.fam) : L.plus > 20 ? p => { const y = SN.get(styleId(p)), x = thingOf(p); return !!y && ((L.lift['&' + y.fam] || 0) > 2 || (L.lift['%' + y.id] || 0) > 4) || !!x && (L.lift['@' + x.k] || 0) > 4 } : null, F_ = fond ? pics.filter(fond) : []
   out.safe = why(F_.length > 20 && (best(F_, s - 1, s) || best(F_, 1, Math.max(3, s))) || wide(pics, s - 1, s)); if (out.safe && f.back) out.safe.why = '几分钟画得完。'

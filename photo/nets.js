@@ -26,10 +26,11 @@ const norm = x => { const { mean, variance } = tf.moments(x, [1, 2], true); retu
 const pad = (x, p) => tf.mirrorPad(x, [[0, 0], [p, p], [p, p], [0, 0]], 'reflect')
 // 算完一层，上一层马上放掉：手机的显卡内存很小，全留着要 1 GB，会闪退
 const next = (x, f, keep = false) => { const y = tf.tidy(() => f(x)); if (!keep) x.dispose(); return y }
-function lines(x, w) {                    // 线：和 tools/few_net.py 里的 Gen 一样。x 用完会放掉
+function lines(x, w, ask, said) {                    // 线：和 tools/few_net.py 里的 Gen 一样。x 用完会放掉
   let i = 0; const conv = (s = 1, p = 0) => { const k = i; i += 2; return x => tf.add(tf.conv2d(x, w[k], s, p), w[k + 1]) }, up = () => { const j = i; i += 2; return x => { const [, h, q] = x.shape, k = w[j]; return tf.add(tf.slice(tf.conv2dTranspose(x, k, [1, h * 2 + 1, q * 2 + 1, k.shape[2]], 2, 'valid'), [0, 1, 1, 0], [1, h * 2, q * 2, k.shape[2]]), w[j + 1]) } }, act = x => tf.relu(norm(x))
   const a = conv(); x = next(x, x => a(pad(x, 3))); x = next(x, act); for (let n = 0; n < 2; n++) { x = next(x, conv(2, 1)); x = next(x, act) }
   for (let n = 0; n < 3; n++) { const c = conv(), d = conv(); let y = next(x, x => c(pad(x, 1)), true); y = next(y, act); y = next(y, y => d(pad(y, 1))); y = next(y, norm); const z = tf.add(x, y); x.dispose(); y.dispose(); x = z }
+  if (ask) said.push(next(x, x => tf.conv2d(x, tf.tensor(ask, [1, 1, x.shape[3], ask.length / x.shape[3]]), 1, 0), true))          // 顺便问几个问题（draw.js 的「脸在哪里」）：每格 256 个数，各乘一张小表加起来。几乎不花时间
   for (let n = 0; n < 2; n++) { x = next(x, up()); x = next(x, act) } const e = conv(); return next(x, x => tf.sigmoid(e(pad(x, 3))))
 }
 function who(x, w, prog) {
@@ -42,11 +43,12 @@ function who(x, w, prog) {
 // 送进网络的只有三种大小（找主角 320，线 320 和 512）：不够的地方照镜子补满，算完再裁掉。大小一变，显卡就要重新准备，很慢
 const fitTo = (w, h) => Math.max(w, h) <= 320 ? 320 : 512
 function mirror(x, w, h, S) { const o = new Float32Array(3 * S * S), mx = Int32Array.from({ length: S }, (_, i) => { const p = 2 * w - 2 || 1; i %= p; return i < w ? i : p - i }), my = Int32Array.from({ length: S }, (_, i) => { const p = 2 * h - 2 || 1; i %= p; return i < h ? i : p - i }); for (let c = 0; c < 3; c++) for (let j = 0; j < S; j++) { const a = c * w * h + my[j] * w, b = (c * S + j) * S; for (let i = 0; i < S; i++) o[b + i] = x[a + mx[i]] } return o }
-function graph(n, x, w, h, L) { const t = tf.tidy(() => tf.transpose(tf.tensor(x, [1, 3, h, w]), [0, 2, 3, 1])), y = n === 'who' ? who(t, L, J.who.prog) : lines(t, L), z = tf.tidy(() => tf.squeeze(y, [0, 3])); y.dispose(); return z }
+function graph(n, x, w, h, L, ask, said) { const t = tf.tidy(() => tf.transpose(tf.tensor(x, [1, 3, h, w]), [0, 2, 3, 1])), y = n === 'who' ? who(t, L, J.who.prog) : lines(t, L, ask, said), z = tf.tidy(() => tf.squeeze(y, [0, 3])); y.dispose(); return z }
 // x：平面 RGB（先整张 R，再 G，再 B），0–1（who 的已经减过平均）→ h×w 的数
-export async function run(n, x, w, h) {
-  await open([n]); const L = await W[n], S = n === 'who' ? 320 : fitTo(w, h), same = kind !== 'gl' || w === S && h === S, y = same ? graph(n, x, w, h, L) : graph(n, mirror(x, w, h, S), S, S, L), d = await y.data(); y.dispose(); if (same) return d          // 没有显卡的，不用补满，少算一点
-  const o = new Float32Array(w * h); for (let j = 0; j < h; j++) o.set(d.subarray(j * S, j * S + w), j * w); return o
+// ask：256×k 的小表（只有两个描线的网络会答）→ 回来的那一包多一样 ask { a, w, h }：每 4×4 格 k 个回答
+export async function run(n, x, w, h, ask) {
+  await open([n]); const L = await W[n], S = n === 'who' ? 320 : fitTo(w, h), same = kind !== 'gl' || w === S && h === S, said = [], y = same ? graph(n, x, w, h, L, ask, said) : graph(n, mirror(x, w, h, S), S, S, L, ask, said), d = await y.data(); y.dispose(); let q = null; if (said.length) { const z = said[0], [, , Z, k] = z.shape, a = await z.data(), W4 = Math.ceil(w / 4), H4 = Math.ceil(h / 4), o = new Float32Array(W4 * H4 * k); z.dispose(); for (let j = 0; j < H4; j++) o.set(a.subarray(j * Z * k, (j * Z + W4) * k), j * W4 * k); q = { a: o, w: W4, h: H4 } } if (same) { if (q) d.ask = q; return d }          // 没有显卡的，不用补满，少算一点
+  const o = new Float32Array(w * h); for (let j = 0; j < h; j++) o.set(d.subarray(j * S, j * S + w), j * w); if (q) o.ask = q; return o
 }
 // 先准备好：显卡的程序一起编（有几个核就几个一起），主人还在挑照片的时候就做完了
 let warmed = null

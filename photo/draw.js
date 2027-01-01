@@ -1,6 +1,7 @@
 // 照片 → 几笔、完整、加影子、外形。纯计算：网络从外面给（run），这里只管看懂和画。
 // run(哪个, 平面 RGB 0–1, 宽, 高) → Float32Array。'who' 主角在哪里（320×320）；'fine' 细线；'coarse' 粗线
 import { trace, join, stroke, even, smooth, ink, reseed, rnd, blur } from './pen.js'
+import { face, spot, ASK, SURE } from './face.js'
 import { fit, at, clamp, step, luma, tone, parts, guided, away, rim, fillPoly } from './pic.js'
 export const LONG = 1000, FEW = 800, BODY = 500
 const MEAN = [.485, .456, .406], STD = [.229, .224, .225], N = 320, now = () => performance.now()
@@ -17,19 +18,22 @@ export async function draw({ rgba, w, h }, { run, only = null, near = false, who
 
   // 一、主角在哪里
   const S = await subject({ w, h, look, run, only, whole, note }); tick('who'); const all = [0, 0, w, h]
-  let F = all, M = S && S.mask(F); if (M && (near || only || Math.max((M.box[2] - M.box[0]) / w, (M.box[3] - M.box[1]) / h) < .62)) {          // 主角只占一小块，或者是主人圈的：凑近了画，不要缩在角落
+  let F = all, M = S && S.mask(F);
+  if (M && (near || only || Math.max((M.box[2] - M.box[0]) / w, (M.box[3] - M.box[1]) / h) < .62)) {          // 主角只占一小块，或者是主人圈的：凑近了画，不要缩在角落
     F = grow(M.box, .075, all); M = S.mask(F) || M }
   const W = F[2] - F[0], H = F[3] - F[1], C = M ? grow(M.box, .075, F) : F, cw = C[2] - C[0], ch = C[3] - C[1], share = Math.max(cw, ch) / Math.max(W, H); note.box = M && M.box.map(v => Math.round(v)); tick('mask')
   const from = M ? (x, y) => at(M.m, M.w, M.h, (x - F[0]) / W * M.w - .5, (y - F[1]) / H * M.h - .5) : null
   // 网络那张图上的坐标 → 要给出去的那张图。u：网络的一格等于那张图几个像素
   const place = (nw, nh, long) => { const k = long / Math.max(W, H), u = cw / nw * k; return { k: u, dx: (C[0] - F[0] + cw / nw / 2) * k - .5, dy: (C[1] - F[1] + ch / nh / 2) * k - .5, W: Math.round(W * k), H: Math.round(H * k) } }
   const around = (nw, nh) => { if (!M) return null; const m = grid(C, nw, nh, from); return { m, out: away(m, nw, nh, 1) } }
-  const lines = async (net, x, nw, nh) => { const y = await run(net, x, nw, nh), o = new Float32Array(y.length); for (let i = 0; i < o.length; i++) o[i] = clamp((1 - y[i] - .04) / .96); return o }
+  const lines = async (net, x, nw, nh, ask) => { const y = await run(net, x, nw, nh, ask), o = new Float32Array(y.length); for (let i = 0; i < o.length; i++) o[i] = clamp((1 - y[i] - .04) / .96); o.ask = y.ask; return o }          // ask：顺便问它脸在哪里（face.js）。不会答的网络就没有 o.ask
 
   // 二、几笔：粗网络说哪些线重要，细网络说线在哪里
-  const [aw, ah] = size(cw, ch, clamp(Math.round(share * 340), 272, 320), 4), x1 = look(C, aw, ah), co = await lines('coarse', x1, aw, ah), fi = await lines('fine', x1, aw, ah), z1 = around(aw, ah), p1 = place(aw, ah, FEW); tick('few1')
+  const [aw, ah] = size(cw, ch, clamp(Math.round(share * 340), 272, 320), 4), x1 = look(C, aw, ah), co = await lines('coarse', x1, aw, ah, ASK.coarse), fi = await lines('fine', x1, aw, ah, ASK.fine), z1 = around(aw, ah), p1 = place(aw, ah, FEW); tick('few1')
   const edge = M && !note.hand ? outline(M, F, C, aw, ah, co, fi, S.sure) : null, S1 = simple(co, fi, aw, ah, z1, edge, p1.k), few = new Float32Array(p1.W * p1.H)
-  for (const s of S1) ink(few, p1.W, p1.H, s, { r: 1.55, ...p1, taper: 11 }); tick('few'); note.nfew = S1.length; const part = [F[0] / w, F[1] / h, F[2] / w, F[3] / h]; await on('few', few, p1.W, p1.H, part)
+  // 找得到一张脸：眼睛、鼻子、嘴重新画，横过脸的毛不要。只改「几笔」；后面三种照旧用原来的 S1，随机数也接回原来的地方，一个点都不会变
+  const f = note.face || co.ask && fi.ask && spot(co.ask, fi.ask, z1 && { m: z1.m, w: aw, h: ah }), F1 = f && (note.face || f.score > SURE) ? face(S1, f, { fi, co, w: aw, h: ah, edge, u: p1.k, look, C, note }) : null; if (f) note.score = f.score; if (F1) note.face = f; tick('found')
+  for (const s of F1 || S1) ink(few, p1.W, p1.H, s, { r: 1.55, ...p1, taper: 11 }); if (F1) { reseed(20261228); for (let i = 0; i < 4 * S1.length; i++) rnd() } tick('few'); note.nfew = (F1 || S1).length; const part = [F[0] / w, F[1] / h, F[2] / w, F[3] / h]; await on('few', few, p1.W, p1.H, part)
 
   // 三、完整：细网络再看清楚一点；几笔里有、这里漏掉的线补回来
   const [bw, bh] = size(cw, ch, clamp(Math.round(share * 540), 288, 512), 4), fine = await lines('fine', look(C, bw, bh), bw, bh), z2 = around(bw, bh), p2 = place(bw, bh, LONG); tick('full1')
@@ -43,7 +47,7 @@ export async function draw({ rgba, w, h }, { run, only = null, near = false, who
   // 五、外形
   let shape = null; if (edge) { shape = new Float32Array(p1.W * p1.H); for (const s of edge.loops) ink(shape, p1.W, p1.H, s, { r: 1.6, ...p1, taper: 12 }) } tick('all')
   const style = { W: p2.W, H: p2.H, lines: S2, edge: edge && edge.loops, pl: p2, pe: place(aw, ah, LONG), L: L2, M: M2 }          // 换画风要用的（style.js）
-  return { style, F, few, full, shade, shape, body: edge && M.m, wf: p1.W, hf: p1.H, w: p2.W, h: p2.H, bw: M && M.w, bh: M && M.h, box: M && M.box, sets: { few: S1, full: S2, hatch: S3, shape: edge && edge.loops }, p1, p2, ms: now() - t0 }
+  return { style, F, few, full, shade, shape, body: edge && M.m, wf: p1.W, hf: p1.H, w: p2.W, h: p2.H, bw: M && M.w, bh: M && M.h, box: M && M.box, sets: { few: F1 || S1, full: S2, hatch: S3, shape: edge && edge.loops }, p1, p2, ms: now() - t0 }
 }
 const grid = (r, W, H, f) => { const o = new Float32Array(W * H); for (let y = 0; y < H; y++) for (let x = 0; x < W; x++) o[y * W + x] = f(r[0] + (x + .5) / W * (r[2] - r[0]), r[1] + (y + .5) / H * (r[3] - r[1])); return o }
 const grow = (b, k, lim) => { const g = k * Math.max(b[2] - b[0], b[3] - b[1]); return [Math.max(lim[0], b[0] - g), Math.max(lim[1], b[1] - g), Math.min(lim[2], b[2] + g), Math.min(lim[3], b[3] + g)] }
@@ -63,7 +67,7 @@ async function subject({ w, h, look, run, only, whole, note }) {
     const q = grid(all, N, N, seen), Q = parts(q.map(v => v > .5 ? 1 : 0), N, N).list; let A = 0, I = 0, U = 0, mid = 0, cx = 0, cy = 0
     for (let y = 0; y < N; y++) for (let x = 0; x < N; x++) { const i = y * N + x, v = q[i], a = p1[i] > .5, b = s2((x + .5) / N * w, (y + .5) / N * h) > .5; if (a && b) I++; if (a || b) U++; if (v > .5) { A++; cx += x; cy += y } if (v > .2 && v < .8) mid++ } if (!A) return null
     const m = Q[0], main = m.n / Q.reduce((s, c) => s + c.n, 0), off = Math.hypot(cx / A / N - .5, cy / A / N - .5), same = I / U, vague = mid / A, area = A / n, fill = m.n / ((m.x1 - m.x0) * (m.y1 - m.y0)); Object.assign(note, { area: +area.toFixed(2), main: +main.toFixed(2), off: +off.toFixed(2), same: +same.toFixed(2), vague: +vague.toFixed(2), fill: +fill.toFixed(2) })
-    if (area < .015 || main < .65 || same < .5 || off > (same > .95 && vague < .12 ? .3 : .21) || fill > .88 && area > .3) return null        // 太小、好几样、两次看的不一样、太靠边、整个窗框
+    if (area < .015 || main < .65 || same < .5 || off > (same > .95 && vague < .12 ? .3 : .21) || fill > .88 && area > .3 || vague > .7 && area < .15) return null        // 太小、好几样、两次看的不一样、太靠边、整个窗框、一小块而且模模糊糊（街景）
   }
   const mask = F => {
     const [W, H] = size(F[2] - F[0], F[3] - F[1], BODY), k = W * H, p = grid(F, W, H, seen); let ring = null, hand = false

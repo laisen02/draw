@@ -1,5 +1,6 @@
 // 画的人：喜欢谁的线，就一直看他的。每个人只出现一次，几本书合在一起。来源那一页也在这里。
 import { el, btn, roll, signed, licence, outlink, columns, retry, reading } from './kit.js'
+import { song } from './song.js'
 import { PICS, SRC, signOf } from '../pics/index.js'
 import { whoOf } from './find.js'
 import { by_ } from './suggest.js'
@@ -35,8 +36,8 @@ export function faces() {
 }
 // 来源：每一位画的人、他的每一本书；照片变线条用到的东西
 export function openWho() {
-  const r = el('div', 'who', el('h1', '', '这些图是谁画的'), el('p', 'lead', '图都是真人画的，没有一张是 AI 画的。不是手画的，旁边都写着：「几笔」「外形」和蓝色的线，是程序照着画描的；学画里的小人，是 3D 模型变的；示意图有几张是程序画的；那杯茶，是照片变的。句子是 AI 写的。大多数图谁都可以用；不能拿去卖的，每一张下面都写着。'))
-  const lic = el('a', '', '许可全文'); lic.href = 'photo/LICENSES.txt'; lic.target = '_blank'; r.append(el('details', 'src', el('summary', '', '程序和字体用了谁的'), el('p', '', '把照片变成线：Caroline Chan 等人的 Informative Drawings（MIT）；找主角：U²-Net（Apache 2.0）；在网页里跑：TensorFlow.js（Apache 2.0）。', lic), el('p', '', '示范用的那杯茶：Lisaisanut 拍的，Wikimedia Commons，CC0。动画图的例子：东北俊子，官方公开给大家用的（zunko.jp）。日漫小人：pixiv 和 VRoid 项目公开的三个样品，我们拿掉颜色，变成线，不是手画的（', Object.assign(el('a', '', '许可全文'), { href: 'doll/LICENSES.txt', target: '_blank' }), '）。字体：思源黑体、思源宋体，SIL 开放字体许可。')))
+  const r = el('div', 'who', el('h1', song('这些图是谁画的'), '这些图是谁画的'), el('p', 'lead', '图都是真人画的，没有一张是 AI 画的。不是手画的，旁边都写着：「几笔」「外形」和蓝色的线，是程序照着画描的；学画里的小人，是 3D 模型变的；示意图有几张是程序画的；那杯茶，是照片变的。句子是 AI 写的。大多数图谁都可以用；不能拿去卖的，每一张下面都写着。'))
+  const lic = el('a', '', '许可全文'); lic.href = 'photo/LICENSES.txt'; lic.target = '_blank'; r.append(el('details', 'src', el('summary', '', '程序和字体用了谁的'), el('p', '', '把照片变成线：Caroline Chan 等人的 Informative Drawings（MIT）；找主角：U²-Net（Apache 2.0）；在网页里跑：TensorFlow.js（Apache 2.0）。', lic), el('p', '', '示范用的那杯茶：Lisaisanut 拍的，Wikimedia Commons，CC0。动画图的例子：东北俊子，官方公开给大家用的（zunko.jp）。日漫小人：pixiv 和 VRoid 项目公开的三个样品，我们拿掉颜色，变成线，不是手画的（', Object.assign(el('a', '', '许可全文'), { href: 'doll/LICENSES.txt', target: '_blank' }), '）。字体：思源黑体、思源宋体，标题是寒蝉活宋改的，都是 SIL 开放字体许可（ui/font/LICENSE.txt）。')))
   // 学画里的示意图：底下的画是谁的，一格一格写在图旁边；这里再收成一份
   import('../learn/fig.js').then(({ FIG }) => { const S = [...new Set(Object.values(FIG).flatMap(f => f.frames.map(x => x.sign ?? f.sign ?? '')))].filter(Boolean); if (S.length) lic.closest('details')?.after(el('details', 'src', el('summary', '', '学画里的示意图，底下的画是谁的'), ...S.map(t => el('p', '', t)))) }).catch(() => {})
   // 三百多位，一次摆十二位，往下滑再长：一次全摆，手机要等好几秒

@@ -1,7 +1,9 @@
 // 画完以后：你的和原来的放在一起；下面几条路接着走。没有夸奖，没有分数。
+import CONF from '../shared/cloud-config.js'
 import { el, btn, roll, signed, md, MOUSE } from './kit.js'
+import { song } from './song.js'
 import { PICS, SRC, picOf, at, signOf } from '../pics/index.js'
-import { styleOf, picsOf, openStyle } from './styles.js'
+import { styleOf, picsOf, openStyle, mug3 } from './styles.js'
 import { others as stylesFor, like as inStyle } from './restyle.js'
 import { look, show, levels, LEVEL } from './paint.js'
 import { waysFor, wayOf } from './verbs.js'
@@ -20,7 +22,7 @@ export function openAfter(w) {
   const p = picOf(keyOf(w)), root = el('div', 'after'), has = w.how !== 'none' && !!(w.hasThing || w.thing), both = has && p && !(w.extra?.learn && !w.extra.see), two = both ? duet(w, p) : el('div', 'two'); stale('mine'); const P = page(root, { name: 'afterp', back: '回去', right: [btn('今天到这里', () => closeAll(), 'end-now')] }); P.back.hidden = true          // 「回去」和「今天到这里」去的是同一个地方，留一个就好
  
   if (!both) { if (has) two.append(el('div', 'leaf', mineOf(w))); if (p) { const i = new Image(); i.src = at(p); i.alt = p.n; i.className = has ? 'was' : ''; const t = signOf(p), R = w.extra?.learn && !w.extra.see; if (!R) two.append(t ? el('div', 'held', i, signed(t)) : i); if (p.mine && p.url.p) { const o = new Image(); o.src = p.url.p; o.alt = '原来的照片'; o.className = 'orig'; two.append(o); two.classList.add('three') } } }          // 照着自己的照片画的：你的画、那张线、原来的照片，三样一起看
-  root.append(el('h1', '', has ? w.extra?.learn && !w.extra.see ? '收好了。' : '放在一起看看。' : '记下了，它在你的本子里。'), two, both ? el('div', 'acts keep1', saveBtn(w, p)) : '')
+  root.append((t => el('h1', song(t), t))(has ? w.extra?.learn && !w.extra.see ? '收好了。' : '放在一起看看。' : '记下了，它在你的本子里。'), two, both ? el('div', 'acts keep1', saveBtn(w, p)) : '')
   if (!has) root.append(el('p', 'note', MOUSE ? '以后想补一张照片，去「我的」点它。' : '以后想补拍，去「我的」点它。'))
   if (w.extra?.learn) { learned(w, root, two).catch(e => console.warn(e)); return P }
   if (!p) return P
@@ -30,7 +32,7 @@ export function openAfter(w) {
   const others = waysFor(p).filter(x => x.w.id !== did && !x.room).slice(0, 6); if (others.length) { const s = sec('同一张，换个画法', ...others.map(x => way(p, x.w.id))), t = signOf(p, others.some(x => x.w.id === 'mix') && partner(p)); if (t) s.append(signed(t)); root.append(s) }
   // 刚画完一张日漫的脸，想要的多半是另一张日漫的脸：同一种画风里，简单的、没看过的先来
   const ST = styleOf(p), more = ST ? picsOf(ST.id).filter(q => q && q.key !== p.key && q.d < 3 && !store.st.seen[q.key]?.n).sort((a, b) => a.d - b.d || (b.b || 0) - (a.b || 0)).slice(0, 7) : []; if (more.length > 2) { const s = sec('再来一张「' + ST.n + '」', ...more.map(q => tile(q, more.map(x => x.key)))); s.firstChild.append(btn('怎么画', () => openStyle(ST.id), 'q')); root.append(s) }
-  const had = new Set(more.length > 2 ? more.map(q => q.key) : []), K = kin(p, PICS, SRC, 9, undefined, styleOf), like = [...K.same.slice(0, 4), ...K.like].filter(q => !had.has(q.key)).slice(0, 7); if (like.length) root.append(sec('像它的另一张', ...like.map(q => tile(q, like.map(x => x.key))))); else if (p.mine) root.append(el('section', 'rel', btn('再变一张照片', () => { closeAll(); go('photo', { tap: true }) }, 'alt'))); if (has) tries(w).then(x => x && two.after(x)); return P
+  const had = new Set(more.length > 2 ? more.map(q => q.key) : []), K = kin(p, PICS, SRC, 9, undefined, styleOf), like = [...K.same.slice(0, 4), ...K.like].filter(q => !had.has(q.key)).slice(0, 7); if (like.length) root.append(sec('像它的另一张', ...like.map(q => tile(q, like.map(x => x.key))))); if (p.mine) root.append(el('section', 'rel', btn('再变一张照片', () => { closeAll(); go('photo', { tap: true }) }, 'alt'))); else if (!store.st.my.length) root.append(el('section', 'rel own3', el('h2', '', '下一张，画你自己的'), mug3(), btn('拿一张照片来', () => { closeAll(); go('photo', { tap: true }) }, 'alt'))); if (has) tries(w).then(x => x && two.after(x)); if (CONF.key || globalThis.__CLOUD) import('./account.js').then(m => m.nudge()).then(x => { if (x && root.isConnected) root.append(x) }).catch(() => {}); return P
 }
 // 画完最多问一句，三个小按钮，不按也行：问「下次要什么」，不问「画得怎样」。只在答案会改变明天的时候问（grow.js 的 ask）
 async function nextTime(w, root) {

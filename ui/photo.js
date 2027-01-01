@@ -2,8 +2,9 @@
 //   一步一步：首页 home → 正在变 doing →「像这样？」result → 圈出来 circle。手机的后退也是一步一步退（deep、back），不会整个离开
 //   got 是现在这一张：{ only 圈的, from 圈以前的那一张, whole 旁边的也要, v 正在看哪一份, ow 画里自己的线, tr 重新描的 }。两份都留着，换来换去不用重做
 //   一份是 { few full shade shape body 画布, photo 原来的照片（存起来对着看）, pack 换画风要的, sty 换好的, lv st 主人现在挑的是哪一档、哪种画风 }
-import { cups } from './styles.js'
+import { cups, mug3 } from './styles.js'
 import { el, btn, MOUSE } from './kit.js'
+import { song } from './song.js'
 import * as store from './store.js'
 import { picOf } from '../pics/index.js'
 import { tile } from './wall.js'
@@ -23,6 +24,17 @@ function back() {
   if (at === 'lasso') return result(); if (at === 'work') { busy++; engine().then(m => m.drop()).then(() => hunt()).catch(() => {}); return got ? result() : reset() }
   if (at !== 'look') return; if (got.from) { const g = got; got = g.from; leave([g.ow]); return result() } left = { src, got }; src = got = null; home()          // 退回首页的那一张先留着：手一滑按到后退，不用重新等
 }
+// 变好了、还没按「就用它」的那一张，先放在画本里：关掉、被手机收走，回来还接得上。只留最近一张
+const PARTS_ = ['few', 'full', 'shade', 'shape', 'body', 'photo'], BK = () => import('../shared/book.js'), WIP_ = [...PARTS_, 'src', 'pack'].map(k => 'wip.' + k)
+// 换画风要的那一包也放着，再打开才还有那一排画风。大张的明暗记成 0–255（一张 3 MB 变成 0.7 MB）；key 是这一次开着才算数的号码，不能带过去
+const thin = p => { const M = new Map(), n = p.W * p.H; return Object.fromEntries(Object.entries(p).filter(x => x[0] !== 'key').map(([k, v]) => { if (!(v instanceof Float32Array) || v.length !== n) return [k, v]; if (!M.has(v)) M.set(v, { q: Uint8Array.from(v, x => Math.round(Math.min(1, Math.max(0, x)) * 255)) }); return [k, M.get(v)] })) }
+const thick = p => { const M = new Map(); return Object.fromEntries(Object.entries(p).map(([k, v]) => { if (!v?.q) return [k, v]; if (!M.has(v)) M.set(v, Float32Array.from(v.q, x => x / 255)); return [k, M.get(v)] })) }
+async function hold() { const one = cur(), v = got?.v; if (!one || one.held || one.saved) return; one.held = true; try { const B = await BK(), L = []; for (const k of PARTS_) if (one[k]) L.push(['wip.' + k, await (k === 'photo' ? B.toJPG(B.fit(one[k], 1600)) : B.toPNG(one[k]))]); L.push(['wip.src', await B.toJPG(B.fit(src, 1600))]); if (one.pack) L.push(['wip.pack', thin(one.pack)]); if (cur() !== one) return; await B.bits.many(L); if (one.saved) return void B.bits.del(WIP_); await store.small.set('wip', { id: one.wid = Date.now(), at: Date.now(), v, kind: one.kind || '', lv: one.lv || '', st: one.st || '', more: !!got?.more, holes: one.holes || null, has: L.map(x => x[0].slice(4)) }); await B.bits.del(WIP_.filter(k => !L.some(x => x[0] === k))) } catch (e) { console.warn('wip', e) } }          // 前一张有、这一张没有的（画风那一包、原来的照片），不留着
+// 后来又换了哪一档、哪一种画风：跟着改
+const picked = one => { if (one.wid && !one.saved) store.small.get('wip').then(w => { if (w?.id === one.wid && (w.lv !== (one.lv || '') || w.st !== (one.st || ''))) store.small.set('wip', { ...w, lv: one.lv || '', st: one.st || '' }) }) }
+const unhold = async () => { const w = await store.small.get('wip'); if (!w) return; await store.small.set('wip', null); (await BK()).bits.del(WIP_).catch(() => {}) }
+async function held() { const w = await store.small.get('wip'); if (!w) return null; if (Date.now() - w.at > 7 * 864e5) { unhold(); return null } const B = await BK(), o = {};          // 放了一个星期没回来：那几 MB 还给手机
+  for (const k of w.has) { const b = await B.bits.get('wip.' + k); if (b) o[k] = k === 'pack' ? thick(b) : await B.fromPNG(b) } if (!o.full || !o.src) return null; const { src: s, ...one } = o; return { src: s, got: { only: null, from: null, v: w.v, more: w.more, [w.v]: { ...one, kind: w.kind, lv: w.lv, st: w.st || '', holes: w.holes || undefined, wid: w.id, held: true } } } }
 const reset = (msg = '') => { src = got = null; home(msg) }
 export async function open(r) { const old = root; root = r; away = false; if (src && old) { r.append(...old.childNodes); deep() } else home() }          // 这一页重新摆过：正在变的、变好了还没决定的，原样搬过去
 export const wake = full => { away = false; if (full && !src) home(); else deep() }
@@ -32,9 +44,9 @@ export const again = () => { if (!src) home() }
 
 function home(msg = '') {
   at = 'home'; deep(); const M = store.st.my.map(p => picOf('my/' + p.id)).filter(Boolean), keep = left && el('p', 'note', '刚才那张还没留下。', btn('接着看它', () => { ({ src, got } = left); left = null; result() }, 'alt')); if (keep) keep.lastChild.style.marginLeft = '10px'
-  root.replaceChildren(el('h1', '', '照片和截图，变成线'), el('p', 'lead', '你的杯子、你的猫、窗外的树；喜欢的漫画、动画，截一张也行。变好了，就和「看图」里的图一样，想怎么画都行，还能换画风。'), cups(true), el('div', 'acts', btn(MOUSE ? '选一张照片' : '拍一张，或选一张', pick, 'main')), el('p', 'note tell', msg), keep || '', el('p', 'note', '照片和截图就在这台设备里变，别人看不到。第一次要先下载大概 11 MB。'))
+  root.replaceChildren(el('h1', song('照片和截图，变成线'), '照片和截图，变成线'), mug3(), el('p', 'lead', '你的杯子、你的猫、窗外的树；喜欢的漫画、动画，截一张也行。变成线，你就照着画得出来。'), el('div', 'acts', btn(MOUSE ? '选一张照片' : '拍一张，或选一张', pick, 'main')), el('p', 'note tell', msg), keep || '', el('p', 'note tip3', '近一点，亮一点，只拍一样，最认得出来。'), el('h2', 'cups-h', '还能换画风'), cups(true), el('p', 'note', '照片和截图就在这台设备里变，别人看不到。第一次要先下载大概 11 MB。'))
   if (M.length) root.append(el('section', 'rel', el('h2', '', '照片变的'), el('div', 'row wrap', ...M.map(p => tile(p, M.map(x => x.key))))))
-  import('../shared/photo.js').catch(() => {})
+  import('../shared/photo.js').catch(() => {}); if (!left) held().then(h => { if (!h || left || at !== 'home') return; left = h; home(msg) }).catch(() => {})
 }
 async function pick() {
   engine().then(m => m.ready()).catch(e => console.warn(e))          // 主人挑照片的那几秒，先准备好；只是进来看一眼的，不下载
@@ -70,7 +82,7 @@ function cut(P) {
 }
 // 正在变的那一页：先看到照片，线长出来。按「不变了」或者后退，回到刚才那一张；没有就回首页
 function doing() {
-  const me = ++busy, box = el('div', 'live'), note = el('p', 'note tell', '正在看它有哪些线。'), p = src, J = { near: null, get on() { return me === busy } }; if (tracing) engine().then(m => m.drop()).catch(() => {}); at = 'work'; p.className = 'photo'; p.style.opacity = ''; box.append(p); root.replaceChildren(el('h1', '', '把照片变成线'), box, note, el('div', 'acts', btn('不变了', back, 'q'))); if (!away) scrollTo(0, 0); deep()
+  const me = ++busy, box = el('div', 'live'), note = el('p', 'note tell', '正在看它有哪些线。'), p = src, J = { near: null, get on() { return me === busy } }; if (tracing) engine().then(m => m.drop()).catch(() => {}); at = 'work'; p.className = 'photo'; p.style.opacity = ''; box.append(p); root.replaceChildren(el('h1', '', '把照片变成线'), box, note, el('div', 'acts', btn('算了', back, 'q'))); if (!away) scrollTo(0, 0); deep()
   const slow = setTimeout(() => { if (J.on) engine().then(m => { if (J.on) note.textContent = m.hot ? '这张线多一点，再等一下。' : '第一次要准备一下，会久一点。以后就快了。' }).catch(() => {}) }, 7000)
   // 主角小的时候，照片也跟着凑近，线才对得上
   J.put = (k, c, f) => { if (!J.on || !c) return; c.classList.add('grow'); if (f && !J.near && (f[2] - f[0] < .97 || f[3] - f[1] < .97)) { const n = J.near = document.createElement('canvas'); n.width = (f[2] - f[0]) * src.width; n.height = (f[3] - f[1]) * src.height; n.getContext('2d').drawImage(src, -f[0] * src.width, -f[1] * src.height); n.className = 'photo' } const q = J.near || p; q.classList.add('fade'); box.replaceChildren(q, c); note.textContent = k === 'few' ? '先出来几笔。' : k === 'full' ? '再细一点。' : '' }
@@ -114,33 +126,33 @@ const leave = L => { const gone = L.filter(o => o && !o.saved); prey = prey.filt
 
 // 擦掉的那几块（字幕、话泡里的字）：每一档、每一种画风都一起擦；记着，后来才做好的也要擦
 const hole = (c, P) => { const o = document.createElement('canvas'); o.width = c.width; o.height = c.height; const g = o.getContext('2d'); g.drawImage(c, 0, 0); g.globalCompositeOperation = 'destination-out'; g.beginPath(); P.forEach(([x, y], i) => i ? g.lineTo(x * o.width, y * o.height) : g.moveTo(x * o.width, y * o.height)); g.closePath(); g.fill(); return o }, holed = (one, c) => (one.holes || []).reduce(hole, c)
-function erase(one, P) { const was = {}; for (const k of ['few', 'full', 'shade', 'shape', 'body']) if (one[k]) { was[k] = one[k]; one[k] = hole(one[k], P) } was.sty = one.sty; if (one.sty) one.sty = Object.fromEntries(Object.entries(one.sty).map(([k, c]) => [k, c && hole(c, P)])); was.holes = one.holes; one.holes = [...(one.holes || []), P]; one.undo = () => { Object.assign(one, was); one.undo = null; result() } }
+function erase(one, P) { const was = {}; for (const k of ['few', 'full', 'shade', 'shape', 'body']) if (one[k]) { was[k] = one[k]; one[k] = hole(one[k], P) } was.sty = one.sty; if (one.sty) one.sty = Object.fromEntries(Object.entries(one.sty).map(([k, c]) => [k, c && hole(c, P)])); was.holes = one.holes; one.holes = [...(one.holes || []), P]; one.held = false; one.undo = () => { Object.assign(one, was); one.undo = null; one.held = false; result() } }
 
 // ———— 像这样？ ————
 const small = c => { const o = document.createElement('canvas'), k = 150 / Math.max(c.width, c.height); o.width = Math.max(1, c.width * k); o.height = Math.max(1, c.height * k); const g = o.getContext('2d'); g.imageSmoothingQuality = 'high'; g.drawImage(c, 0, 0, o.width, o.height); g.drawImage(c, 0, 0, o.width, o.height); return o }
 const styleOf = o => o.lv === 'full' && o.st && o.sty?.[o.st] ? o.st : ''          // 看到的、圈着的、存下来的，都只问这一句
 function result(say = '') {
-  at = 'look'; const one = cur(), box = el('div', 'live'), chips = el('div', 'chips lv'), row = one.pack ? el('div', 'styles') : '', msg = el('p', 'note tell', say); if (!one[one.lv]) one.lv = 'full'
+  at = 'look'; const one = cur(), box = el('div', 'live'), chips = el('div', 'chips lv'), row = one.pack ? el('div', 'styles') : '', msg = el('p', 'note tell', say); if (!one[one.lv]) one.lv = got.v === 'tr' && !got.more && one.few && (one.body || one.shape) ? 'few' : 'full'
   // 有画风那一排的时候，图让一点位置：小手机上「就用它」也要整个看得见
-  const show = () => { const st = styleOf(one), c = st ? one.sty[st] : one[one.lv], mark = (b, on) => { b.classList.toggle('on', on); b.setAttribute('aria-pressed', on) }; box.replaceChildren(c); c.className = 'grow'; c.style.maxHeight = row ? 'max(36dvh, min(54dvh, 100dvh - 350px))' : ''; for (const b of chips.children) mark(b, b.dataset.k === one.lv); if (row) for (const b of row.children) mark(b, one.lv === 'full' && b.dataset.s === st) }
+  setTimeout(hold, 300); const show = () => { const st = styleOf(one), c = st ? one.sty[st] : one[one.lv], mark = (b, on) => { b.classList.toggle('on', on); b.setAttribute('aria-pressed', on) }; box.replaceChildren(c); c.className = 'grow'; c.style.maxHeight = row ? 'max(36dvh, min(54dvh, 100dvh - 350px))' : ''; for (const b of chips.children) mark(b, b.dataset.k === one.lv); if (row) for (const b of row.children) mark(b, one.lv === 'full' && b.dataset.s === st); picked(one) }
   const deeps = () => chips.replaceChildren(...LV.filter(([k]) => one[k]).map(([k, n]) => { const b = btn(n, () => { one.lv = k; one.st = ''; show() }); b.dataset.k = k; const on = k === one.lv; b.classList.toggle('on', on); b.setAttribute('aria-pressed', on); return b })); deeps(); one.more = deeps
   if (row) styles(one, row, show)
   const use = btn('就用它', async () => {
-    use.disabled = true; msg.textContent = ''; const g = got, st = styleOf(one), had = one.body, n = LV.findIndex(([k]) => k === one.lv); let p; try { p = await store.addPic({ full: st ? one.sty[st] : one.full, few: one.few, shade: st ? null : one.shade, body: had, st }, '', one.photo); one.saved = p.id; if (!had && one.body) await store.morePic(p.id, { b: one.body }).catch(e => console.warn(e))          // 正在存的时候外形刚好找到了
-    } catch (e) { console.warn(e); use.disabled = false; msg.textContent = /quota/i.test(e?.name + e?.message) ? '满了，没存上。腾一点地方再按。' : '没存上，再按一次。'; return }
-    stale('mine', 'look'); leave([g.ow, g.from?.ow]); if (got !== g) { if (left?.got === g) { left = null; if (at === 'home') home() } return }          // 正在存的时候按了后退：已经存好了，不用再问，也不把他拉回来
+    use.disabled = true; use.textContent = '正在存'; msg.textContent = ''; const g = got, st = styleOf(one), had = one.body, n = LV.findIndex(([k]) => k === one.lv); let p; try { p = await store.addPic({ full: st ? one.sty[st] : one.full, few: one.few, shade: st ? null : one.shade, body: had, st, lv: n }, '', one.photo); one.saved = p.id; if (!had && one.body) await store.morePic(p.id, { b: one.body }).catch(e => console.warn(e))          // 正在存的时候外形刚好找到了
+    } catch (e) { console.warn(e); use.disabled = false; use.textContent = '就用它'; msg.textContent = /quota/i.test(e?.name + e?.message) ? '满了，没存上。腾一点地方再按。' : '没存上，再按一次。'; return }
+    unhold(); stale('mine', 'look'); leave([g.ow, g.from?.ow]); if (got !== g) { if (left?.got === g) { left = null; if (at === 'home') home() } return }          // 正在存的时候按了后退：已经存好了，不用再问，也不把他拉回来
     reset(); (await import('./pic.js')).openPic(p.key, { lv: n, way: 'copy' }) }, 'main')
-  const alts = got.v === 'tr' ? [one.body || got.whole ? btn(got.whole ? '只要主角' : got.only ? '圈里的都要' : '旁边的也要', wide, 'alt') : '', btn(got.ow && !got.asked ? '换回刚才那张' : '它本来就是一张画，不用描', () => swap('ow'), 'alt')] : [btn(one.kind === 'ink' ? '它是照片，重新描一遍' : '不像？重新描一遍', () => swap('tr'), 'alt')]
+  const more_ = got.v === 'tr' && (one.body || got.whole) ? btn(got.whole ? '只要主角' : got.only ? '圈里的都要' : '旁边的也要', wide) : '', alts = got.v === 'tr' ? [ btn(got.ow && !got.asked ? '换回刚才那张' : '它本来就是一张画，不用描', () => swap('ow'), 'alt')] : [btn(one.kind === 'ink' ? '它是照片，重新描一遍' : '不像？重新描一遍', () => swap('tr'), 'alt')]
   // 窄的屏幕：按住，看原来的照片；宽的屏幕：左边原来的照片，右边变出来的线，对着看
-  const peek = innerWidth >= 900 ? '' : btn('按住，看原来的', null, 'alt'); if (peek) { const on = e => { e.preventDefault?.(); peek.setPointerCapture?.(e.pointerId); src.className = 'photo over'; src.style.opacity = 1; box.append(src) }, off = () => { if (src.parentNode === box) src.remove(); src.className = 'photo' }; peek.onpointerdown = on; peek.onpointerup = peek.onpointercancel = peek.onblur = off; peek.oncontextmenu = e => e.preventDefault(); peek.onkeydown = e => { if ((e.key === ' ' || e.key === 'Enter') && !e.repeat) { e.stopPropagation(); on(e) } }; peek.onkeyup = off }
-  if (!say && !got.only && !got.from && src.height > src.width * 1.75) msg.textContent = '手机截的图？按「只要其中一样」，把画圈出来就好。'
+  const peek = innerWidth >= 900 ? '' : btn('按住，看原来的照片', null, 'alt'); if (peek) { const on = e => { e.preventDefault?.(); peek.setPointerCapture?.(e.pointerId); src.className = 'photo over'; src.style.opacity = 1; box.append(src) }, off = () => { if (src.parentNode === box) src.remove(); src.className = 'photo' }; peek.onpointerdown = on; peek.onpointerup = peek.onpointercancel = peek.onblur = off; peek.oncontextmenu = e => e.preventDefault(); peek.onkeydown = e => { if ((e.key === ' ' || e.key === 'Enter') && !e.repeat) { e.stopPropagation(); on(e) } }; peek.onkeyup = off }
+  if (!say && !got.only && !got.from) msg.textContent = src.height > src.width * 1.75 ? '手机截的图？按「只要其中一样」，把画圈出来就好。' : got.v === 'tr' ? one.body && !got.whole ? '不太像？想要整张，按「旁边的也要」；只想要一样，按「只要其中一样」，把它圈出来。' : '不太像？近一点再拍一张，或者按「只要其中一样」，把它圈出来。' : ''
   const side = innerWidth >= 900 ? el('div', 'orig', src) : ''; if (side) { src.className = 'photo'; src.style.opacity = 1 }
-  root.replaceChildren(el('div', side ? 'pv' : '', side, el('div', 'pv-in', el('h1', '', got.more && row ? '换哪一种画风？' : '像这样？'), box, chips, row, el('div', 'acts', use, btn('只要其中一样', () => circle()), btn('换一张', pick, 'q')), msg, el('div', 'alts', peek, ...alts, btn('擦掉一块', () => circle(true), 'alt'), one.undo ? btn('刚才擦掉的，放回来', () => one.undo(), 'alt') : '', got.from ? btn('不圈了，要整张', back, 'alt') : '')))); show(); deep()
+  root.replaceChildren(el('div', side ? 'pv' : '', side, el('div', 'pv-in', el('h1', '', got.more && row ? '换哪一种画风？' : '像这样？'), box, chips, row, el('div', 'acts', use, btn('只要其中一样', () => circle()), more_, btn('换张照片', pick, 'q')), msg, el('div', 'alts', peek, ...alts, btn('擦掉一块', () => circle(true), 'alt'), one.undo ? btn('刚才擦掉的，放回来', () => one.undo(), 'alt') : '', got.from ? btn('不圈了，要整张', back, 'alt') : '')))); show(); deep()
 }
 // 同一张，几种画风：一张一张在后面做，做好一张亮一张。做过的记着
 function styles(one, row, show) {
-  const my = one.turn = {}, add = (id, n, c) => { const b = btn('', () => { one.lv = 'full'; one.st = id; show() }, 'sty'); b.dataset.s = id; b.append(c ? small(c) : el('i'), el('span', '', n)); row.append(b); return b }; one.sty ||= {}; add('', '原来的', one.full)
-  engine().then(async ({ STYLES, styled }) => { for (const s of STYLES) { if (one.turn !== my || cur() !== one) return; let c = one.sty[s.id]; const b = add(s.id, s.n, c); if (c) { show2(b, s.id, one); continue } b.disabled = true; c = await styled(s.id, one.pack); if (!c) { b.remove(); continue } c = holed(one, c); one.sty[s.id] = c; b.querySelector('i').replaceWith(small(c)); b.disabled = false; b.setAttribute('aria-pressed', false) } }).catch(e => console.warn(e)).then(() => { if (row.children.length < 2) row.remove() })          // 一种都做不出来：不要留一排空的
+  const my = one.turn = {}, add = (id, n, c) => { const b = btn('', () => { one.lv = 'full'; one.st = id; show() }, 'sty'); b.dataset.s = id; b.append(c ? small(c) : el('i'), el('span', '', n)); row.append(b); return b }; one.sty ||= {}; add('', window.EN ? 'Plain lines' : '原来的', one.full)
+  engine().then(async ({ STYLES, styled }) => { for (const s of STYLES) { if (one.turn !== my || cur() !== one) return; let c = one.sty[s.id]; const b = add(s.id, s.n, c); if (c) { show2(b, s.id, one); continue } b.disabled = true; c = await styled(s.id, one.pack); if (!c) { b.remove(); continue } c = holed(one, c); one.sty[s.id] = c; b.querySelector('i').replaceWith(small(c)); b.disabled = false; b.setAttribute('aria-pressed', false); if (one.st === s.id && one.turn === my && cur() === one) show() } }).catch(e => console.warn(e)).then(() => { if (row.children.length < 2) row.remove() })          // 一种都做不出来：不要留一排空的
 }
 const show2 = (b, id, one) => { const on = styleOf(one) === id; b.classList.toggle('on', on); b.setAttribute('aria-pressed', on) }
 

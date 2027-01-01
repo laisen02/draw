@@ -1,5 +1,148 @@
 // 由 tools/pics.py 生成，不要手改；要改就改 content/pics/more.json
 export const src = {
+ "pig-roberts": {
+  "who": "罗伯茨勋爵",
+  "when": "1899 年",
+  "title": "《The Strand Magazine》1899 年 3 月号，「Pigs of Celebrities」，338–342 页：请名人闭着眼睛画一只猪",
+  "artist": "Lord Roberts",
+  "tool": "没写是什么笔；闭着眼睛一口气画的，印在杂志上",
+  "holder": "Internet Archive 的扫描",
+  "url": "https://archive.org/details/strand-1899-v-17/page/n337/mode/1up",
+  "licence": "公有领域（1899 年出版，画的人都过世七十年以上）",
+  "changed": "从那一页剪下来，去掉了纸色"
+ },
+ "pig-tenniel": {
+  "who": "约翰·坦尼尔",
+  "when": "1899 年",
+  "title": "《The Strand Magazine》1899 年 3 月号，「Pigs of Celebrities」，338–342 页：请名人闭着眼睛画一只猪",
+  "artist": "John Tenniel",
+  "tool": "没写是什么笔；闭着眼睛一口气画的，印在杂志上",
+  "holder": "Internet Archive 的扫描",
+  "url": "https://archive.org/details/strand-1899-v-17/page/n337/mode/1up",
+  "licence": "公有领域（1899 年出版，画的人都过世七十年以上）",
+  "changed": "从那一页剪下来，去掉了纸色"
+ },
+ "pig-maxim": {
+  "who": "海勒姆·马克沁",
+  "when": "1899 年",
+  "title": "《The Strand Magazine》1899 年 3 月号，「Pigs of Celebrities」，338–342 页：请名人闭着眼睛画一只猪",
+  "artist": "Hiram Maxim",
+  "tool": "没写是什么笔；闭着眼睛一口气画的，印在杂志上",
+  "holder": "Internet Archive 的扫描",
+  "url": "https://archive.org/details/strand-1899-v-17/page/n337/mode/1up",
+  "licence": "公有领域（1899 年出版，画的人都过世七十年以上）",
+  "changed": "从那一页剪下来，去掉了纸色"
+ },
+ "pig-irving": {
+  "who": "亨利·欧文",
+  "when": "1899 年",
+  "title": "《The Strand Magazine》1899 年 3 月号，「Pigs of Celebrities」，338–342 页：请名人闭着眼睛画一只猪",
+  "artist": "Henry Irving",
+  "tool": "没写是什么笔；闭着眼睛一口气画的，印在杂志上",
+  "holder": "Internet Archive 的扫描",
+  "url": "https://archive.org/details/strand-1899-v-17/page/n337/mode/1up",
+  "licence": "公有领域（1899 年出版，画的人都过世七十年以上）",
+  "changed": "从那一页剪下来，去掉了纸色"
+ },
+ "pig-doyle": {
+  "who": "柯南·道尔",
+  "when": "1899 年",
+  "title": "《The Strand Magazine》1899 年 3 月号，「Pigs of Celebrities」，338–342 页：请名人闭着眼睛画一只猪",
+  "artist": "Arthur Conan Doyle",
+  "tool": "没写是什么笔；闭着眼睛一口气画的，印在杂志上",
+  "holder": "Internet Archive 的扫描",
+  "url": "https://archive.org/details/strand-1899-v-17/page/n337/mode/1up",
+  "licence": "公有领域（1899 年出版，画的人都过世七十年以上）",
+  "changed": "从那一页剪下来，去掉了纸色"
+ },
+ "pig-ramsay": {
+  "who": "威廉·拉姆齐",
+  "when": "1899 年",
+  "title": "《The Strand Magazine》1899 年 3 月号，「Pigs of Celebrities」，338–342 页：请名人闭着眼睛画一只猪",
+  "artist": "William Ramsay",
+  "tool": "没写是什么笔；闭着眼睛一口气画的，印在杂志上",
+  "holder": "Internet Archive 的扫描",
+  "url": "https://archive.org/details/strand-1899-v-17/page/n337/mode/1up",
+  "licence": "公有领域（1899 年出版，画的人都过世七十年以上）",
+  "changed": "从那一页剪下来，去掉了纸色"
+ },
+ "pig-maskelyne": {
+  "who": "马斯基林",
+  "when": "1899 年",
+  "title": "《The Strand Magazine》1899 年 3 月号，「Pigs of Celebrities」，338–342 页：请名人闭着眼睛画一只猪",
+  "artist": "J. N. Maskelyne",
+  "tool": "没写是什么笔；闭着眼睛一口气画的，印在杂志上",
+  "holder": "Internet Archive 的扫描",
+  "url": "https://archive.org/details/strand-1899-v-17/page/n337/mode/1up",
+  "licence": "公有领域（1899 年出版，画的人都过世七十年以上）",
+  "changed": "从那一页剪下来，去掉了纸色"
+ },
+ "pig-ball": {
+  "who": "罗伯特·鲍尔",
+  "when": "1899 年",
+  "title": "《The Strand Magazine》1899 年 3 月号，「Pigs of Celebrities」，338–342 页：请名人闭着眼睛画一只猪",
+  "artist": "Robert Ball",
+  "tool": "没写是什么笔；闭着眼睛一口气画的，印在杂志上",
+  "holder": "Internet Archive 的扫描",
+  "url": "https://archive.org/details/strand-1899-v-17/page/n337/mode/1up",
+  "licence": "公有领域（1899 年出版，画的人都过世七十年以上）",
+  "changed": "从那一页剪下来，去掉了纸色"
+ },
+ "pig-bridge": {
+  "who": "弗雷德里克·布里奇",
+  "when": "1899 年",
+  "title": "《The Strand Magazine》1899 年 3 月号，「Pigs of Celebrities」，338–342 页：请名人闭着眼睛画一只猪",
+  "artist": "Frederick Bridge",
+  "tool": "没写是什么笔；闭着眼睛一口气画的，印在杂志上",
+  "holder": "Internet Archive 的扫描",
+  "url": "https://archive.org/details/strand-1899-v-17/page/n337/mode/1up",
+  "licence": "公有领域（1899 年出版，画的人都过世七十年以上）",
+  "changed": "从那一页剪下来，去掉了纸色"
+ },
+ "pig-besant": {
+  "who": "沃尔特·贝赞特",
+  "when": "1899 年",
+  "title": "《The Strand Magazine》1899 年 3 月号，「Pigs of Celebrities」，338–342 页：请名人闭着眼睛画一只猪",
+  "artist": "Walter Besant",
+  "tool": "没写是什么笔；闭着眼睛一口气画的，印在杂志上",
+  "holder": "Internet Archive 的扫描",
+  "url": "https://archive.org/details/strand-1899-v-17/page/n337/mode/1up",
+  "licence": "公有领域（1899 年出版，画的人都过世七十年以上）",
+  "changed": "从那一页剪下来，去掉了纸色"
+ },
+ "pig-jeune": {
+  "who": "弗朗西斯·热恩",
+  "when": "1899 年",
+  "title": "《The Strand Magazine》1899 年 3 月号，「Pigs of Celebrities」，338–342 页：请名人闭着眼睛画一只猪",
+  "artist": "Francis Jeune",
+  "tool": "没写是什么笔；闭着眼睛一口气画的，印在杂志上",
+  "holder": "Internet Archive 的扫描",
+  "url": "https://archive.org/details/strand-1899-v-17/page/n337/mode/1up",
+  "licence": "公有领域（1899 年出版，画的人都过世七十年以上）",
+  "changed": "从那一页剪下来，去掉了纸色"
+ },
+ "pig-ladyjeune": {
+  "who": "玛丽·热恩",
+  "when": "1899 年",
+  "title": "《The Strand Magazine》1899 年 3 月号，「Pigs of Celebrities」，338–342 页：请名人闭着眼睛画一只猪",
+  "artist": "Mary Jeune",
+  "tool": "没写是什么笔；闭着眼睛一口气画的，印在杂志上",
+  "holder": "Internet Archive 的扫描",
+  "url": "https://archive.org/details/strand-1899-v-17/page/n337/mode/1up",
+  "licence": "公有领域（1899 年出版，画的人都过世七十年以上）",
+  "changed": "从那一页剪下来，去掉了纸色"
+ },
+ "pig-brechin": {
+  "who": "休·杰明",
+  "when": "1899 年",
+  "title": "《The Strand Magazine》1899 年 3 月号，「Pigs of Celebrities」，338–342 页：请名人闭着眼睛画一只猪",
+  "artist": "Hugh Jermyn",
+  "tool": "没写是什么笔；闭着眼睛一口气画的，印在杂志上",
+  "holder": "Internet Archive 的扫描",
+  "url": "https://archive.org/details/strand-1899-v-17/page/n337/mode/1up",
+  "licence": "公有领域（1899 年出版，画的人都过世七十年以上）",
+  "changed": "从那一页剪下来，去掉了纸色"
+ },
  "opera": {
   "who": "清朝的画工",
   "when": "十九世纪末到二十世纪初",
@@ -424,5 +567,18 @@ export const pics = [
 {"id":"rollerboy","w":1000,"h":770,"ink":0.07,"n":"推割草机的小孩","say":"整个人斜着，用力往前推。","t":["人"],"f":["几笔","好笑"],"d":1,"m":8,"src":"capek","at":"https://archive.org/details/gardenersyear0000kare/page/n84/mode/1up","v":"b36ff7"},
 {"id":"hoserain","w":1000,"h":737,"ink":0.076,"n":"拿水管浇水的人","say":"水管破了，水从身后喷出来。","t":["人"],"f":["快","好笑"],"d":1,"m":10,"src":"capek","at":"https://archive.org/details/gardenersyear0000kare/page/n95/mode/1up","v":"1886be"},
 {"id":"crouchkid","w":1000,"h":748,"ink":0.113,"n":"蹲着看小兵的小孩","say":"裙子是几根往下弯的线。","t":["人"],"f":["几笔","安静"],"d":1,"m":10,"src":"robinson","at":"https://archive.org/details/childsgardenofve00stev/page/n133/mode/1up","v":"272fa1"},
-{"id":"haturn","w":1000,"h":599,"ink":0.087,"n":"抬头看天的小孩","say":"手里那顶帽子，涂到黑。","t":["人"],"f":["几笔","黑"],"d":1,"m":8,"src":"robinson","at":"https://archive.org/details/childsgardenofve00stev/page/n126/mode/1up","v":"dc5075"}
+{"id":"haturn","w":1000,"h":599,"ink":0.087,"n":"抬头看天的小孩","say":"手里那顶帽子，涂到黑。","t":["人"],"f":["几笔","黑"],"d":1,"m":8,"src":"robinson","at":"https://archive.org/details/childsgardenofve00stev/page/n126/mode/1up","v":"dc5075"},
+{"id":"pig-roberts","w":1000,"h":668,"b":1,"a":0.13,"n":"元帅的猪","say":"陆军元帅，闭着眼睛画的。","t":["动物"],"f":["几笔","好笑"],"d":1,"m":3,"src":"pig-roberts","ink":0.047,"v":"253828"},
+{"id":"pig-tenniel","w":1000,"h":626,"b":1,"a":0.4,"n":"坦尼尔的猪","say":"画《爱丽丝》插图的人，闭着眼睛画的。","t":["动物"],"f":["几笔","好笑"],"d":1,"m":3,"src":"pig-tenniel","ink":0.04,"v":"66fce1"},
+{"id":"pig-maxim","w":1000,"h":776,"b":1,"a":0.3,"n":"发明家的猪","say":"他说：「眼睛闭得太紧了。」","t":["动物"],"f":["几笔","好笑"],"d":1,"m":3,"src":"pig-maxim","ink":0.087,"v":"845a8a"},
+{"id":"pig-irving","w":1000,"h":588,"b":1,"a":0.34,"n":"演员的猪","say":"当时英国最红的演员，闭着眼睛画的。","t":["动物"],"f":["几笔","好笑"],"d":1,"m":3,"src":"pig-irving","ink":0.058,"v":"f5ad94"},
+{"id":"pig-doyle","w":1000,"h":544,"b":1,"a":0.28,"n":"柯南·道尔的猪","say":"写福尔摩斯的人，闭着眼睛画的。","t":["动物"],"f":["几笔","好笑"],"d":1,"m":3,"src":"pig-doyle","ink":0.191,"v":"4c92b9"},
+{"id":"pig-ramsay","w":829,"h":506,"b":1,"a":0.39,"n":"化学家的猪","say":"刚发现氖气的人，闭着眼睛画的。","t":["动物"],"f":["几笔","好笑"],"d":1,"m":3,"src":"pig-ramsay","ink":0.069,"v":"fb384f"},
+{"id":"pig-maskelyne","w":1000,"h":552,"b":1,"a":0.37,"n":"魔术师的猪","say":"魔术师，闭着眼睛画的。","t":["动物"],"f":["几笔","好笑"],"d":1,"m":3,"src":"pig-maskelyne","ink":0.067,"v":"45ad11"},
+{"id":"pig-ball","w":1000,"h":485,"b":1,"a":0.29,"n":"天文学家的猪","say":"看星星的人，闭着眼睛画的。","t":["动物"],"f":["几笔","好笑"],"d":1,"m":3,"src":"pig-ball","ink":0.088,"v":"462c6e"},
+{"id":"pig-bridge","w":1000,"h":396,"b":1,"a":0.35,"n":"风琴师的猪","say":"西敏寺的风琴师，闭着眼睛画的。","t":["动物"],"f":["几笔","好笑"],"d":1,"m":3,"src":"pig-bridge","ink":0.06,"v":"ee4cd7"},
+{"id":"pig-besant","w":1000,"h":577,"b":1,"a":0.17,"n":"小说家的猪","say":"小说家，闭着眼睛画的。","t":["动物"],"f":["几笔","好笑"],"d":1,"m":3,"src":"pig-besant","ink":0.031,"v":"61cbd4"},
+{"id":"pig-jeune","w":1000,"h":697,"b":1,"a":0.16,"n":"法官的猪","say":"法官，闭着眼睛画的。","t":["动物"],"f":["几笔","好笑"],"d":1,"m":3,"src":"pig-jeune","ink":0.077,"v":"8c5fcf"},
+{"id":"pig-ladyjeune","w":1000,"h":472,"b":1,"a":0.37,"n":"沙龙女主人的猪","say":"闭着眼睛画的。","t":["动物"],"f":["几笔","好笑"],"d":1,"m":3,"src":"pig-ladyjeune","ink":0.062,"v":"a54c33"},
+{"id":"pig-brechin","w":1000,"h":854,"b":1,"a":0.16,"n":"主教的猪","say":"主教，闭着眼睛画的。","t":["动物"],"f":["几笔","好笑"],"d":1,"m":3,"src":"pig-brechin","ink":0.065,"v":"c119eb"}
 ]

@@ -5,7 +5,7 @@ import { meta, amend, bits, list, get, put, trimSig, joinFinds } from './book.js
 import { picOf } from '../pics/index.js'
 import { wayOf } from './all.js'
 const KIND = [['thing', '画', 'png'], ['ink', '只有笔迹', 'png'], ['self', '剪下来的', 'png'], ['photo', '照片', 'jpg']]
-const KEEP = ['side', 'finds', 'page', 'kept', 'want', 'days', 'asks', 'friend', 'shown', 'seen2', 'sig', 'nots', 'seen', 'votes', 'habit', 'lined', 'opens'], HALF = /^ddx-((pd|draft):|(mixes|mix|style)$)/          // HALF：在屏幕上画到一半的，在 localStorage 里
+const KEEP = ['side', 'finds', 'page', 'kept', 'want', 'days', 'asks', 'friend', 'shown', 'seen2', 'sig', 'nots', 'seen', 'votes', 'habit', 'lined', 'opens'], HALF = /^ddx-((pd|draft):|(mixes|mix|style|cats|left|learn|doll|hand)$)/          // HALF：在屏幕上画到一半的，在 localStorage 里
 const day = t => new Date(t).toLocaleDateString('sv'), safe = s => (s || '').replace(/[\\/:*?"<>|\n]/g, ''), plain = o => !!o && typeof o === 'object' && !Array.isArray(o), quota = e => /quota/i.test((e?.name || '') + (e?.message || ''))
 // since：只装这个时候以后新画的、改过的（画了几百张，全部装一次手机会吃不消）。喜欢什么、留着什么很小，每次都装。读回来本来就是合起来的，分几份也没关系
 export async function pack(since = 0) {
@@ -47,7 +47,7 @@ export async function unpack(file) {
   if (Array.isArray(m.asks)) await both('asks', L => { const h = new Set((L || []).map(x => x.at)); return [...(L || []), ...m.asks.filter(x => x?.at && !h.has(x.at))].sort((x, y) => x.at - y.at).slice(-200) }); if (plain(m.friend)) await both('friend', o => o?.at >= m.friend.at ? o : m.friend); if (plain(m.days)) await both('days', o => ({ ...m.days, ...o, n: Math.max(o?.n || 0, m.days.n || 0) })); if (plain(m.shown)) await both('shown', o => ({ ...m.shown, ...o }))
   if (m.lined) await both('lined', () => true); if (m.opens > 0) await both('opens', v => Math.max(v || 0, m.opens))
   if (plain(j.half)) for (const k in j.half) if (HALF.test(k) && typeof j.half[k] === 'string') try { if (localStorage.getItem(k) == null) { localStorage.setItem(k, j.half[k]); R.n++ } } catch (e) { miss(e) }
-  if (Array.isArray(m.side)) await both('side', L => { const k = x => x.k + '|' + x.w + '|' + (x.opt?.d?.id || '') + (x.opt?.d?.who || x.opt?.d?.friend || ''), h = new Set((L || []).map(k)); return [...(L || []), ...m.side.filter(x => x?.k && !h.has(k(x)))].slice(0, 6) }); if (m.page?.cells?.some(c => c)) await both('page', o => o?.cells?.some(c => c) ? o : m.page)
+  if (Array.isArray(m.side)) await both('side', L => { const k = x => x.k + '|' + x.w + '|' + (x.opt?.d?.id || '') + (x.opt?.d?.who || x.opt?.d?.friend || ''), h = new Set((L || []).map(k)); return [...(L || []), ...m.side.filter(x => x?.k && !h.has(k(x)))].slice(0, 9) }); if (m.page?.cells?.some(c => c)) await both('page', o => o?.cells?.some(c => c) ? o : m.page)
   { const here = new Set([...(await list()).map(w => w.id), ...(await meta.get('gone') || []).map(g => g.id)]); R.less = !!j.ids?.some(id => !here.has(id)) }
   if (R.n) await meta.set('saved', null).catch(() => {})          // 读进来的，时间比「上次存」早：下一次就全部存，不会漏
   return R
@@ -55,9 +55,9 @@ export async function unpack(file) {
 // 读完了怎么说：回来了什么、少了什么，照实说
 export function said(R) {
   const L = [R.works && '画过的', R.pics && '照片变的', R.kept && '先留着的', R.half && '画到一半的'].filter(Boolean).join('、')
-  if (R.full) return `这台设备满了，还差 ${R.full + R.bad} 张没放进来。文件是好的：腾一点地方，再读一次。`
-  if (R.bad) return `读回来了，有 ${R.bad} 张读不出来，别的都在。`
-  if (R.less) return '读回来了，可是这一份里只有后来画的。以前存的那几份也要选进来，才会齐。'
+  if (R.full) return `这台设备满了，还差 ${R.full + R.bad} 张没放进来。文件是好的：腾一点地方，再放一次。`
+  if (R.bad) return `放回来了，有 ${R.bad} 张读不出来，别的都在。`
+  if (R.less) return '放回来了，可是这一份里只有后来画的。以前存的那几份也要选进来，才会齐。'
   if (!R.n) return '里面的，这里都有了。'
-  return `读回来了：${L || '里面的'}都在。` + (R.thin ? `有 ${R.thin} 张少了本子的照片，画都在。` : '')
+  return `放回来了：${L || '里面的'}都在。` + (R.thin ? `有 ${R.thin} 张少了本子的照片，画都在。` : '')
 }

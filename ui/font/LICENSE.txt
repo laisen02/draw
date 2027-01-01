@@ -1,0 +1,3 @@
+song.woff2   © 2023 ChillType, with Reserved Font Name 'ChillHuoSong'. © 2017-2022 Adobe (http://www.adobe.com/), with Reserved Font Name 'Source'. Modified version: edges smoothed, subset, renamed "Line Song".
+ui.woff2     © 2014-2021 Adobe (http://www.adobe.com/), with Reserved Font Name 'Source'. Noto Sans SC, subset only.
+Both are licensed under the SIL Open Font License, Version 1.1 (https://openfontlicense.org).

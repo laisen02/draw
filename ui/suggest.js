@@ -57,7 +57,7 @@ const MOOD = {
   out: { w: { one: 1.2, peek: 1, fast: 1, steps: .6, blind: .6 }, d: 1, m: [2, 6], y: ['sketch', 'urban', 'oneline', 'stick'] },
   long: { w: { copy: 1.4, piece: 1, fill: .8, half: .4 }, m: [20, 90], f: ['密', '安静'], y: ['seinen', 'shonen', 'shojo', 'alice', 'lianhuan', 'specimen', 'picturebook', 'tattoo', 'patent', 'hero'] },
 }
-export const FIRST = { any: ['manga/foxnap', 'copy'], afraid: ['lutz/teacup', 'steps'], numb: ['old/elephantback', 'fill'], itch: ['comic/king2', 'talk'], upset: ['comic/cape-fly', 'copy'], tired: ['now/o-longneck', 'copy'], out: ['old/greyhound', 'one'], long: ['book/p-garden', 'copy'] }          // 第一次来：每种状况都先请一张挑好的
+export const FIRST = { any: ['japan/catcurl', 'one'], afraid: ['lutz/teacup', 'steps'], numb: ['lutz/cat-box', 'fill'], itch: ['comic/king2', 'talk'], upset: ['comic/cape-fly', 'copy'], tired: ['now/o-longneck', 'copy'], out: ['old/greyhound', 'one'], long: ['book/p-garden', 'copy'] }          // 第一次来：每种状况都先请一张挑好的
 export function pick({ mood = 'any', pics, L, seen = {}, works = [], avoid = [], seed = 1, now = Date.now(), first = false, only = '' }) {          // only：主人自己点过一种画法，换一张也还是它
   const M = only ? { ...(MOOD[mood] || MOOD.any), w: { [only]: 1 }, m: mood === 'any' ? [1, 99] : MOOD[mood].m } : MOOD[mood] || MOOD.any, r = rnd(seed), h = new Date(now).getHours(), late = h >= 22 || h < 5, f = FIRST[mood]; if (first && f && !avoid.includes(f[0])) { const p = pics.find(p => p.key === f[0]); if (p) return { p, way: f[1] } }
   const drawn = new Map(works.map(w => [w.item, w.at])), last = works.slice(-3).map(w => w.way === 'pic' ? w.step : w.way), max = late && mood !== 'long' && !only ? Math.min(M.m[1], 8) : M.m[1], C = {}

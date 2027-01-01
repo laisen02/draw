@@ -1,0 +1,10 @@
+<!doctype html><html lang="zh-Hans"><head><meta charset="utf-8">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self' 'unsafe-inline'; style-src 'unsafe-inline'; img-src 'self' data: blob:; connect-src 'self' https://identitytoolkit.googleapis.com">
+<meta name="referrer" content="no-referrer"><meta name="robots" content="noindex"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover"><title>画点什么</title>
+<style>body{margin:0;min-height:100vh;display:grid;place-items:center;background:#f4f6f3;color:#16181a;font:18px/1.7 system-ui,sans-serif;text-align:center}a{color:inherit}</style></head><body><p id="say">登录好了，正在回去。</p><script>var EN = 0; try { EN = (sessionStorage.getItem('ddx-lang') || localStorage.getItem('ddx-lang') || localStorage.getItem('ddx-guess') || (/^zh/i.test(navigator.language) ? 'zh' : 'en')) === 'en' } catch (e) {} if (EN) { document.documentElement.lang = 'en'; document.title = 'Any Old Line'; document.getElementById('say').textContent = 'You’re signed in. Going back.' }</script>
+<script>window.__url = location.href; history.replaceState(null, '', 'in.html')</script>
+<script type="module">
+// Google 把人送回这里。先把网址里的条子收起来（上面那一行），再去换；换好了就回到画点什么
+const say = t => { document.getElementById('say').innerHTML = t + '<br><a href="./">' + (EN ? 'Back to Any Old Line' : '回到画点什么') + '</a>' }
+try { const { back } = await import('./shared/cloud.js'), r = await back(window.__url); if (r.ok || r.why === 'stopped') location.replace('./?in=' + (r.ok ? r.mix ? 'mix' : 'ok' : 'stopped')); else say(r.why === 'net' ? (EN ? 'The internet went away. You’re not signed in yet.' : '网断了，登录没有完成。') : EN ? 'That didn’t connect. Go back to the Any Old Line where you pressed the button (if it’s on your home screen, open it from there) and press it once more.' : '这一次没有接上。回到你刚才按「登录」的那个画点什么（在桌面上的，就从桌面打开），再按一次。') } catch (e) { console.warn(e); say(EN ? 'You’re not signed in yet. Your drawings are all on this device. Just try once more.' : '登录没有完成。画都在这台设备里，再试一次就好。') }
+</script></body></html>

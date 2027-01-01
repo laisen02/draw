@@ -10,6 +10,7 @@ const AGAIN = matchMedia('(hover: hover) and (pointer: fine)').matches ? '换一
 
 const css = `
 .pk{position:fixed;inset:0;z-index:9999;background:#111;color:#fff;font:16px/1.5 -apple-system,"PingFang SC","Noto Sans SC",sans-serif;touch-action:none;user-select:none;-webkit-user-select:none;overflow:hidden;opacity:0;transition:opacity .2s}
+html[lang=en] .pk{font-family:CoopUI,Georgia,"Times New Roman",serif}html[lang=en] .pkbar{flex-wrap:wrap;gap:10px 8px;padding-left:12px;padding-right:12px}html[lang=en] .pk button{flex:none;padding:0 15px;white-space:nowrap}html[lang=en] .pk button.go{min-width:96px}
 .pk.on{opacity:1}.pk canvas.ph{position:absolute;left:0;top:0;transform-origin:0 0;will-change:transform}
 .pk .win{position:absolute;box-shadow:0 0 0 200vmax rgba(12,12,12,.62);border-radius:10px;outline:1.5px solid rgba(255,255,255,.95);pointer-events:none}
 .pk .res{position:absolute;inset:0;width:100%;height:100%;border-radius:10px;background:#fff;opacity:0;transition:opacity .45s}
@@ -63,13 +64,14 @@ export async function takeDrawing(opt = {}) {
   if (!document.getElementById('pkcss')) { const s = document.createElement('style'); s.id = 'pkcss'; s.textContent = css; document.head.append(s) }
   const box = document.createElement('div'); box.className = 'pk'; box.innerHTML = '<div class="win"><canvas class="res"></canvas></div><p class="t"></p><div class="pkbar"><button class="re"></button><button class="go"></button></div>'
   document.body.append(box); let photo = null       // 先让主人看到这一屏，照片一打开就放上来
-  const $ = q => box.querySelector(q); $('.t').textContent = '正在找你画的。'; $('.re').textContent = AGAIN; $('.go').textContent = '就是它'
+  const $ = q => box.querySelector(q); $('.t').textContent = window.tr ? window.tr('正在找你画的。') : '正在找你画的。'; $('.re').textContent = AGAIN; $('.go').textContent = '就是它'
   let W, H, win, s = 1, r = 0, x = 0, y = 0, seen = null, found = null, mine0 = true, busy = 0, over = false, looked = false, ahead = null, soon = 0
+  const seat = () => { const e = $('.t'); e.style.top = Math.max(10, win.y - 24 - e.offsetHeight) + 'px' }          // 话有两行的时候（英文长），往上长，不贴着框
   const layout = first => {
     W = box.clientWidth; H = box.clientHeight; const asp = opt.aspect || 1, top = 64, bot = 118
     let w = Math.min(W - 40, 720), h = w / asp; if (h > H - top - bot) { h = H - top - bot; w = h * asp }
     win = { x: (W - w) / 2, y: top + (H - top - bot - h) / 2, w, h }; Object.assign($('.win').style, { left: win.x + 'px', top: win.y + 'px', width: w + 'px', height: h + 'px' })
-    $('.t').style.top = Math.max(16, win.y - 48) + 'px'; if (!photo) return
+    seat(); if (!photo) return
     if (first) { s = min(); x = win.x + win.w / 2; y = win.y + win.h / 2 } else if (found && mine0) aim()
     paint(); if (!first) early()
   }
@@ -99,7 +101,7 @@ export async function takeDrawing(opt = {}) {
   box.addEventListener('wheel', e => { e.preventDefault(); if (!photo) return; moved(); early(300); if (e.shiftKey) { r += e.deltaY * 0.001; paint(); return } const k = Math.exp(-e.deltaY * 0.0016); x = e.clientX + (x - e.clientX) * k; y = e.clientY + (y - e.clientY) * k; s *= k; paint() }, { passive: false })
   const onr = () => layout(false); addEventListener('resize', onr); layout(true); requestAnimationFrame(() => box.classList.add('on'))
   let quit = null; const unback = cover1(() => quit?.(null)), close = () => { unback(); removeEventListener('resize', onr); box.classList.remove('on'); setTimeout(() => box.remove(), 220) }
-  let words = $('.t').textContent; const show = t => { $('.t').textContent = t }, tell = t => { words = t; show(t) }, usual = () => { if (!box.classList.contains('pkno')) return; box.classList.remove('pkno'); $('.go').hidden = false; if ($('.pkeep')) $('.pkeep').hidden = true; if ($('.pkoff')) $('.pkoff').hidden = false; tell(opt.hint || '把你的画挪进框里') }
+  let words = $('.t').textContent; const show = t => { $('.t').textContent = window.tr ? window.tr(t) : t; seat() }, tell = t => { words = t; show(t) }, usual = () => { if (!box.classList.contains('pkno')) return; box.classList.remove('pkno'); $('.go').hidden = false; if ($('.pkeep')) $('.pkeep').hidden = true; if ($('.pkoff')) $('.pkoff').hidden = false; tell(opt.hint || '把你的画挪进框里') }
   const sorry = q => { tell({ 'no-ink': '框里没看到你的画。挪一挪，或者' + AGAIN + '。', 'too-dark': '光太暗，看不清。换个亮一点的地方。' }[q] || '分不清哪些是你画的。离近一点再拍。'); box.classList.add('pkno'); $('.go').hidden = true; if ($('.pkeep')) { $('.pkeep').hidden = false; if ($('.pkoff') && !opt.asis) $('.pkoff').hidden = true } }       // 看不清就老实说，不把乱七八糟的放上去
   // 打开 → 放上来 → 找 → 自己框好 → 先悄悄剪
   const ready = async res => {
