@@ -1,0 +1,4 @@
+Fonts in this folder. All of them are licensed under the SIL Open Font License, Version 1.1 (https://openfontlicense.org, full text in the project's fonts notes).
+coop*.woff2      Copyright 2024 The Cooper* Project Authors (https://github.com/indestructibletype/Cooper). Subset; the apostrophe was moved a little closer to its neighbours.
+song.woff2       © 2023 ChillType, with Reserved Font Name 'ChillHuoSong'. © 2017-2022 Adobe (http://www.adobe.com/), with Reserved Font Name 'Source'. Modified version: edges smoothed, U+76F4 redrawn from Source Han Serif SC, subset, renamed "Line Song".
+song-r.woff2     Copyright (c) 2023, Zhejiang JadeFoci Technology Co. LTD. Zhuque Fangsong 0.212 (technical preview), subset only.

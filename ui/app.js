@@ -37,7 +37,7 @@ export const stale = (...ids) => { for (const id of ids) if (places[id]) { if (i
 const pages = []
 export const top = () => pages[pages.length - 1]
 export const depth = name => pages.filter(p => p.name === name).length
-const NAMED = { donep: '画好了', afterp: '画完以后', wayp: '一种画法', bookp: '一本老书', stylep: '一种画风', penp: '一支圆珠笔能做什么', mixp: '拼一种自己的画风', howp: '这样东西怎么画', whop: '这些图是谁画的', stationp: '学画的一站', boxp: '画本保险箱', acctp: '账号', composep: '拼成一页漫画', catsp: '上面那一排', workp: '画过的一张', allp: '画过的' }; let ids = 0
+const NAMED = { donep: '画好了', afterp: '画完以后', wayp: '一种画法', bookp: '一本老书', stylep: '一种画风', penp: '一支圆珠笔能做什么', mixp: '拼一种自己的画风', howp: '这样东西怎么画', whop: '这些图是谁画的', stationp: '学画的一站', boxp: '画本保险箱', movep: '搬家了', acctp: '账号', composep: '拼成一页漫画', catsp: '上面那一排', workp: '画过的一张', allp: '画过的' }; let ids = 0
 // 盖着的时候，底下的墙和看不见的按钮都碰不到；平板、电脑上左边那一列还看得见，就还能按
 function cover() { const t = top(); document.documentElement.classList.toggle('covered', !!t); view.inert = !!t; for (const P of pages) P.root.inert = P !== t; tabs.inert = !!t && t.root.getBoundingClientRect().left < 2 }
 addEventListener('resize', () => pages.length && cover())
@@ -91,11 +91,14 @@ addEventListener('keydown', e => {
 // ———— 开机 ————
 // 保险箱自己放、自己拿：开机的时候接着的，或者刚刚才连上
 const first = location.search; let boxed = false; export function boxOn(ms = 0, f = false) { const go = (ms, f) => import('./box.js').then(m => m.quiet(ms, f)).catch(() => {}); if (ms) go(ms, f); if (boxed) return; boxed = true; addEventListener('online', () => go(1500, true)); addEventListener('ddx-done', () => go(15000, true)); document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'visible') go(1500) }) }
+let then_ = null          // 开好机以后才做的
 async function boot() {
   await store.load().catch(e => console.warn('画本没打开', e))
   if (window.GUESS) { const had = store.st.sig.length || store.st.kept.length || store.st.my.length || (await store.works().catch(() => [])).length; try { localStorage.setItem('ddx-lang', had ? 'zh' : 'en'); localStorage.removeItem('ddx-guess'); if (had && window.GUESS > 1) sessionStorage.setItem('ddx-lang', 'en') } catch {} if (had && window.GUESS === 1) return location.reload() }          // 画本里已经有画：是一直在用中文的人。猜错了就换回中文；网址要英文的，这一次给英文，下次还是中文
   let was = null; const cold = !ss.get('ddx-at'), link = /[?&](p|credits)\b/.test(location.search); try { was = JSON.parse(cold ? link ? null : localStorage.getItem('ddx-at') : ss.get('ddx-at')) } catch {} const id = ss.get('ddx-new'); ss.set('ddx-new', null); ss.set('ddx-saved', null); ss.set('ddx-box', null)
+  if (window.LEFT && navigator.onLine !== false) { const r = await import('./moving.js').then(m => m.leave(window.LEFT)).catch(e => console.warn(e)); if (r === true) return; then_ = r }          // 换了网址，这里是旧的那一个
   const Q = new URLSearchParams(first), qp = Q.get('p') && picOf(Q.get('p')), to = TABS.find(t => t[0] === Q.get('go')); const inn = Q.get('in'); if (inn) { const L = new URLSearchParams(location.search); L.delete('in'); history.replaceState(history.state, '', location.pathname + (L.size ? '?' + L : '')); await go('mine'); opened(); return import('./account.js').then(m => m.landed(inn)).catch(e => console.warn(e)) }
+  if (Q.get('from') === 'old' && window.opener) { const was = document.querySelector('meta[name=was]')?.content; if (was) then_ = () => import('./moving.js').then(m => m.arrive(was)) }          // 旧网址那一页开的：把画本带过来
   if (Q.get('go') === 'box') { await store.small.set('box', 1); history.replaceState(history.state, '', location.pathname); await go('mine'); opened(); return (await import('./box.js')).openBox() }
   if (qp || to || Q.has('credits')) { const L = new URLSearchParams(location.search), sub = L.get('t'); ['p', 'w', 'lv', 'fly', 'go', 't', 'credits'].forEach(k => L.delete(k)); history.replaceState(history.state, '', location.pathname + (L.size ? '?' + L : ''))
     if (qp) { const { wayOf } = await import('./verbs.js'), w = Q.get('w'), way = wayOf(w) && !wayOf(w).room && w !== 'learn' ? w : 'copy', lv = +Q.get('lv'); await (await import('./draw.js')).openDraw({ p: qp, way, ...(Q.has('lv') && lv >= 0 && lv < 4 ? { lv } : {}), ...(Q.has('fly') ? { opt: { fly: true } } : {}) }); await go('now') }          // 网址指明了一张：先开它，「今天」随后在底下摆好。先闪过另一张图，会以为走错了
@@ -110,9 +113,10 @@ async function boot() {
   opened()
 }
 function opened() {
-  document.documentElement.classList.add('ready'); remember()
+  document.documentElement.classList.add('ready'); remember(); try { then_?.() } catch (e) { console.warn(e) } then_ = null
   // 空下来就把「打开一张」「开始画」要用的先拿好：第一次点也快；网慢的时候不会等了又走开、过一会儿自己跳出来
-  store.meta.get('cloud').then(c => c && import('./account.js').then(m => m.watch(5000))).catch(() => {})          // 登录了的，自己放、自己拿
+  store.meta.get('cloud').then(c => (c || !/[?&]in=ok\b/.test(first) && document.cookie.includes('__Host-in=1')) && import('./account.js').then(m => c ? m.watch(5000) : m.again())).catch(() => {})          // 登录了的，自己放、自己拿；存的东西被浏览器清掉、钥匙还在的，自己接回去。刚刚才从 Google 回来的（?in=ok）不在这里接：landed() 正在接，两边一起会把邮箱弄丢
+  if (document.querySelector('meta[name=book]')?.content || globalThis.__CLOUD) setTimeout(() => store.meta.get('cloud-can').catch(() => null).then(c => (!c || Date.now() - c.at > (c.v ? 864e5 : 6e5)) && navigator.onLine !== false && import('./account.js').then(m => m.ask())).catch(() => {}), 2600)          // 有后台的那一份：登录开了没有。说过没有，十分钟以后再打开就再问
   store.meta.get('vault').then(c => c && boxOn(5000)).catch(() => {})          // 接了保险箱的，自己放、自己拿；没接的，这段什么都不做
   const idle = globalThis.requestIdleCallback || (f => setTimeout(f, 900)); idle(() => { for (const f of [() => import('./pic.js'), () => import('./draw.js')]) f().catch(() => {}) })
 }

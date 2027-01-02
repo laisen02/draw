@@ -4,6 +4,7 @@ import { PICS, picOf } from '../pics/index.js'
 import { styleOf } from './styles.js'
 import { look, show, MOVES } from './paint.js'
 import { GROUPS, WAYS, MORE, wayOf, waysFor } from './verbs.js'
+import { lined } from './oneline.js'
 import { partner } from './easel.js'
 import { tile } from './wall.js'
 import { page, enterRoom, goto, start, closeAll } from './app.js'
@@ -34,9 +35,9 @@ export const wake = () => { live = all.filter(x => x.c.isConnected); run() }
 export async function openWay(id) {
   const w = wayOf(id), root = el('div', 'way1'); const D = demo(id), box = el('div', 'show', canvas(id, true)); const txt = el('div', 'way-text', el('h1', '', w.n), el('p', 'say', w.say || w.l), el('p', 'note', w.when)); root.append(el('div', 'way-head', box, txt)); page(root, { name: 'wayp' }); if (!w.room) { box.onclick = async () => (await import('./pic.js')).openPic(D.key, { way: id }); txt.append(el('div', 'acts', btn('开始画', () => start(D, id, id === 'one' ? 1 : 2, id === 'mix' ? { with: partner(D)?.key } : {}), 'main'), el('span', 'note', '就画这一张，或者往下挑一张。'))) }
   if (!w.room) {
-    // 适合的图：一次二十四张，看完可以再来。北斋有一整本都是一笔画的，排最前
-    const L = PICS.map(p => [waysFor(p).find(x => x.w.id === id && !x.room)?.s || 0, p]).filter(x => x[0] > .3).map(([s, p]) => [s - p.d * .12 + Math.random() * .5 + (id === 'one' && p.src === 'japan/ippitsu' ? 2 : 0) + (wayOf(id).g === 'm' && id !== 'restyle' && ['jp', 'west'].includes(styleOf(p)?.fam) ? .5 : 0), p]).sort((a, b) => b[0] - a[0]).map(x => x[1]), k = L.map(p => p.key), box = columns(L, p => { const t = tile(p, k); t.onclick = async () => (await import('./pic.js')).openPic(p.key, { way: id, list: k }); return t }, 24)
-    root.append(el('h2', '', '这些图很适合'), id === 'one' ? el('p', 'note', '前面几张是北斋的《一笔画谱》：两百年前，就有人这样一笔连着画下去。') : id === 'fill' ? el('p', 'note', '想看更多花纹，', btn('花纹都在这里', async () => { closeAll(); (await import('./wall.js')).showTag('花纹') }, 'alt')) : '', box, el('section', 'rel', el('h2', '', '往后还能这样玩'), el('ul', 'more-list', ...(MORE[id] || []).map(t => el('li', '', t))))); return
+    // 适合的图：一次二十四张，看完可以再来。真的有一条线的二十张最前，再来是北斋，他有一整本都是一笔画的
+    const L = PICS.map(p => [waysFor(p).find(x => x.w.id === id && !x.room)?.s || 0, p]).filter(x => x[0] > .3).map(([s, p]) => [s - p.d * .12 + Math.random() * .5 + (id === 'one' ? lined(p.key) ? 6 : p.src === 'japan/ippitsu' ? 2 : 0 : 0) + (wayOf(id).g === 'm' && id !== 'restyle' && ['jp', 'west'].includes(styleOf(p)?.fam) ? .5 : 0), p]).sort((a, b) => b[0] - a[0]).map(x => x[1]), k = L.map(p => p.key), box = columns(L, p => { const t = tile(p, k); t.onclick = async () => (await import('./pic.js')).openPic(p.key, { way: id, list: k }); return t }, 24)
+    root.append(el('h2', '', '这些图很适合'), id === 'one' ? el('p', 'note', '前面二十张，蓝点会走在前面带着你，一小段一小段地走。接着是北斋的《一笔画谱》：两百年前，就有人这样一笔连着画下去。') : id === 'fill' ? el('p', 'note', '想看更多花纹，', btn('花纹都在这里', async () => { closeAll(); (await import('./wall.js')).showTag('花纹') }, 'alt')) : '', box, el('section', 'rel', el('h2', '', '往后还能这样玩'), el('ul', 'more-list', ...(MORE[id] || []).map(t => el('li', '', t))))); return
   }
   const all = await import('../shared/all.js'), W = all.wayOf(id), list = el('div', 'items'); if (!W) return; if (id !== 'paper') txt.append(el('p', 'note', '先在本子上画一条长横线，当地面。画的那位就站在上面。')); if (id === 'line') txt.append(btn('去那条长线', () => goto('road.html'), 'main')); root.append(el('h2', '', '从这里开始'), list)
   for (const it of all.ITEMS.filter(i => i.way === id && !i.own && !i.hidden && !/\.(2|far|d)$/.test(i.id))) { const i = new Image(); i.loading = 'lazy'; i.src = it.stand.img; const say = id === 'paper' ? it.go || it.say : it.say; i.alt = say; const b = btn('', () => enterRoom(id, it.id), 'item'); b.append(i, el('span', '', say)); list.append(b) }

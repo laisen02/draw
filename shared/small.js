@@ -10,7 +10,9 @@ export async function line(buf, max = 1000, levels = 16) {
   const c = fit(await fromPNG(buf), max), w = c.width, h = c.height, a = c.getContext('2d', { willReadFrequently: true }).getImageData(0, 0, w, h).data, K = []
   for (let i = 0; i < a.length; i += 4) if (a[i + 3] > 200) { let m = 0; for (const k of K) if (Math.abs(k[0] / k[3] - a[i]) + Math.abs(k[1] / k[3] - a[i + 1]) + Math.abs(k[2] / k[3] - a[i + 2]) < 60) { k[0] += a[i]; k[1] += a[i + 1]; k[2] += a[i + 2]; k[3]++; m = 1; break } if (!m) { K.push([a[i], a[i + 1], a[i + 2], 1]); if (K.length > 12) break } }
   const N = w * h, P = K.filter(k => k[3] > N * 1e-5 + 2).sort((x, y) => y[3] - x[3]).map(k => k.slice(0, 3).map(v => Math.round(v / k[3])))
-  if (!P.length || P.length > 3 || typeof CompressionStream === 'undefined') return buf
+  if (!P.length || P.length > 3 || typeof CompressionStream === 'undefined') {          // 「就留这张照片」那种：整张都是颜色，照原来的大小放不进一份里（1 MB）。不透明的存成 JPG，透明的存成小一点的 PNG
+    if (buf.byteLength < 4e5) return buf; let clear = false; for (let i = 3; i < a.length && !clear; i += 4) clear = a[i] < 250; const j = clear ? await toPNG(c) : await toJPG(c, .8); return j.byteLength < buf.byteLength ? j : buf
+  }
   const S = levels - 1, n = 1 + P.length * S, bits = n <= 16 ? 4 : 8, row = Math.ceil(w * bits / 8), raw = new Uint8Array((row + 1) * h)
   for (let y = 0; y < h; y++) for (let x = 0; x < w; x++) { const i = (y * w + x) * 4, v = Math.round(a[i + 3] / 255 * S); if (!v) continue; let b = 0, bd = 1e9; if (P.length > 1) for (let k = 0; k < P.length; k++) { const d = Math.abs(P[k][0] - a[i]) + Math.abs(P[k][1] - a[i + 1]) + Math.abs(P[k][2] - a[i + 2]); if (d < bd) { bd = d; b = k } } const q = 1 + b * S + v - 1, o = y * (row + 1) + 1; if (bits === 8) raw[o + x] = q; else raw[o + (x >> 1)] |= x & 1 ? q : q << 4 }
   const H = new Uint8Array(13), v = new DataView(H.buffer); v.setUint32(0, w); v.setUint32(4, h); H[8] = bits; H[9] = 3

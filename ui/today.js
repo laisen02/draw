@@ -1,6 +1,6 @@
 // 今天：一打开就是它。格子的位置不动，里面的每天换；每一样都写为什么是它；看得完（docs/research/22、21）。
 //   两条线分开放：「照着画」一张大的（下面一排是同一张换着画），「学一点」一样；旁边「玩一下」。再往下最多几排，然后就到底了。要一直逛，去「看图」。
-import { $, el, btn, svg, roll, signed, solo, MOUSE, IOS, APP, hash } from './kit.js'
+import { $, el, btn, svg, roll, signed, solo, MOUSE, IOS, APP, hash, HI } from './kit.js'
 import { song } from './song.js'
 import { PICS, picOf, at, mine, signOf } from '../pics/index.js'
 import { look, show } from './paint.js'
@@ -39,7 +39,7 @@ function fill() {
   store.st.mood = mood; day = new Date().toDateString(); had = W.length; turn = T[mood]?.turn || 0; const o = ctx(), a = big(), pl = game(o, a.p), used = new Set([a.p.key, pl?.p.key]), tips = el('div', 'tips'), did_ = did(), fst = plan.feast(Date.now()), LB = o.works.filter(w => w.at < new Date().setHours(0, 0, 0, 0)).pop(), back = LB && Date.now() - LB.at > 14 * 864e5
   const find = btn('', () => go('look', { tap: true }).then(() => $('.filters .find')?.click()), 'find'); find.append(svg('M10.500 4.500a6 6 0 1 0 0 12 6 6 0 0 0 0-12zM15 15l4.500 4.500')); find.setAttribute('aria-label', '找')
   let told_ = false; try { told_ = !!localStorage.getItem('hi-seen') } catch {} const fresh = !told_ && !W.length && !store.st.sig.length && !store.st.my.length          // 一张都还没画过、也没留过什么的人：日期那一行换成一句指路（从介绍页过来的，看过了，不再问）
-  const head = el('header', 'now-top', el('div', 'ttl', el('div', '', fresh ? el('p', 'date', '第一次来？', (() => { const a = el('a', '', '看看它是做什么的'); a.href = window.EN ? 'hi/?en' : 'hi/zh/?zh'; return a })()) : el('p', 'date', fmt({ month: 'long', day: 'numeric' }) + '，' + fmt({ weekday: 'long' }) + part() + (fst ? '，' + fst : '')), (t => el('h1', song(t), t))(mood === 'any' ? plan.hello(o) : MOODS.find(m => m.id === mood).say)), lastOne(), find), moods())
+  const head = el('header', 'now-top', el('div', 'ttl', el('div', '', fresh ? el('p', 'date', '第一次来？', (() => { const a = el('a', '', '看看它是做什么的'); a.href = HI + (window.EN ? '?en' : 'zh/?zh'); return a })()) : el('p', 'date', fmt({ month: 'long', day: 'numeric' }) + '，' + fmt({ weekday: 'long' }) + part() + (fst ? '，' + fst : '')), (t => el('h1', song(t), t))(mood === 'any' ? plan.hello(o) : MOODS.find(m => m.id === mood).say)), lastOne(), find), moods())
   root.replaceChildren(el('div', 'now-l', head, tips, did_, el('div', 'lines2', mood === 'look' ? slow(a) : one1(a), el('div', 'two2', one2(), dueRow(back) || one3(pl))), monthRow()), el('div', 'now-r', help(), told() ? '' : wants(), ...sameRows(plan.rows({ ...o, back }, used)).map(shelf), told() ? wants() : '', own3(), covers())); ask(tips); desk(tips); moved(tips)
 }
 function moods() { const r = el('div', 'chips moods'); r.setAttribute('role', 'group'); r.setAttribute('aria-label', '现在什么状况'); for (const m of MOODS) { const b = btn(m.n, () => { mood = m.id; chose = ''; T.mood = mood; T.chose = ''; store.small.set('today', T); fill(); $('.moods .on', root)?.scrollIntoView({ block: 'nearest', inline: 'center' }) }, m.id === mood ? 'on' : ''); b.setAttribute('aria-pressed', m.id === mood); r.append(b) } return r }

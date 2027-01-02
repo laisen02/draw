@@ -9,7 +9,7 @@ export const byline = p => { if (!p || p.mine) return p ? window.EN ? 'The lines
 // 照着「几笔」画的，就和「几笔」放在一起看，不拿完整的那张来比。一步一步的不算：最后一步把整张都加上了
 // 怎么画的，写在日期后面：闭着眼睛画的，不说别人不知道
 const HOW = { blind: '闭着眼睛画', one: '一笔画完', flip: '倒过来画', peek: '看一眼，盖住', straight: '只用直线', dots: '只用点', fast: '越画越快' }, how = w => { const n = w.way === 'pic' && HOW[w.step]; if (!n) return ''; const e = window.EN && window.tr ? window.tr(n) : n; return window.EN ? ', ' + e[0].toLowerCase() + e.slice(1) : '，' + n }, mine = w => window.EN ? 'You, ' + new Date(w.at).toLocaleDateString('en-GB', { day: 'numeric', month: 'long', year: 'numeric' }) + how(w) : '你，' + day(w.at) + how(w)
-const few = (w, p) => w.extra?.lv === 1 && p.k && w.way !== 'steps' ? 'f' : ''
+const few = (w, p) => w.extra?.lv === 1 && p.k && w.step !== 'steps' ? 'f' : ''
 export function duet(w, p) {
   const i = new Image(); i.src = at(p, few(w, p)); i.alt = p.n; i.className = 'was'; const t = signOf(p), h = how(w), cap = el('figcaption', '', h ? mine(w).slice(0, -h.length) + h.slice(0, window.EN ? 2 : 1) : mine(w), h ? el('span', 'nb', h.slice(window.EN ? 2 : 1)) : ''), box = el('div', 'two duet' + (p.w / p.h > 1.25 ? ' wide' : ''), el('figure', 'them', el('div', 'leaf', i), t ? signed(t) : el('figcaption', '', p.mine && p.url.p ? window.EN ? 'The lines' : '线' : byline(p))), el('figure', 'you', el('div', 'leaf', mineOf(w)), cap))
   if (p.mine && p.url.p) { const o = new Image(); o.src = p.url.p; o.alt = '原来的照片'; o.className = 'orig'; box.prepend(el('figure', 'them', o, el('figcaption', '', window.EN ? 'Your photo' : '照片'))); box.classList.add('three') } return box

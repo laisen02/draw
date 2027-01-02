@@ -3,7 +3,7 @@
 //   got 是现在这一张：{ only 圈的, from 圈以前的那一张, whole 旁边的也要, v 正在看哪一份, ow 画里自己的线, tr 重新描的 }。两份都留着，换来换去不用重做
 //   一份是 { few full shade shape body 画布, photo 原来的照片（存起来对着看）, pack 换画风要的, sty 换好的, lv st 主人现在挑的是哪一档、哪种画风 }
 import { cups, mug3 } from './styles.js'
-import { el, btn, MOUSE } from './kit.js'
+import { el, btn, MOUSE, CALM } from './kit.js'
 import { song } from './song.js'
 import * as store from './store.js'
 import { picOf } from '../pics/index.js'
@@ -21,7 +21,7 @@ const noNet = e => e?.message === 'net' || navigator.onLine === false || /import
 const layers = [], tall = g => g ? 1 + tall(g.from) : 0
 function deep() { const n = away || at === 'home' ? 0 : at === 'look' ? tall(got) : tall(got) + 1; while (layers.length > n) layers.pop()(); while (layers.length < n) { const off = over(() => { layers.splice(layers.indexOf(off), 1); back() }); layers.push(off) } }
 function back() {
-  if (at === 'lasso') return result(); if (at === 'work') { busy++; engine().then(m => m.drop()).then(() => hunt()).catch(() => {}); return got ? result() : reset() }
+  if (at === 'lasso') return got ? result() : fresh(); if (at === 'work') { busy++; engine().then(m => m.drop()).then(() => hunt()).catch(() => {}); return got ? result() : reset() }
   if (at !== 'look') return; if (got.from) { const g = got; got = g.from; leave([g.ow]); return result() } left = { src, got }; src = got = null; home()          // 退回首页的那一张先留着：手一滑按到后退，不用重新等
 }
 // 变好了、还没按「就用它」的那一张，先放在画本里：关掉、被手机收走，回来还接得上。只留最近一张
@@ -82,11 +82,20 @@ function cut(P) {
 }
 // 正在变的那一页：先看到照片，线长出来。按「不变了」或者后退，回到刚才那一张；没有就回首页
 function doing() {
-  const me = ++busy, box = el('div', 'live'), note = el('p', 'note tell', '正在看它有哪些线。'), p = src, J = { near: null, get on() { return me === busy } }; if (tracing) engine().then(m => m.drop()).catch(() => {}); at = 'work'; p.className = 'photo'; p.style.opacity = ''; box.append(p); root.replaceChildren(el('h1', '', '把照片变成线'), box, note, el('div', 'acts', btn('算了', back, 'q'))); if (!away) scrollTo(0, 0); deep()
+  const me = ++busy, acts = el('div', 'acts', btn('算了', back, 'q')), box = el('div', 'live'), note = el('p', 'note tell', '正在看它有哪些线。'), p = src, J = { near: null, get on() { return me === busy } }; if (tracing) engine().then(m => m.drop()).catch(() => {}); at = 'work'; p.className = 'photo'; p.style.opacity = ''; box.append(p); root.replaceChildren(el('h1', '', '把照片变成线'), box, note, acts); if (!away) scrollTo(0, 0); deep()
   const slow = setTimeout(() => { if (J.on) engine().then(m => { if (J.on) note.textContent = m.hot ? '这张线多一点，再等一下。' : '第一次要准备一下，会久一点。以后就快了。' }).catch(() => {}) }, 7000)
   // 主角小的时候，照片也跟着凑近，线才对得上
-  J.put = (k, c, f) => { if (!J.on || !c) return; c.classList.add('grow'); if (f && !J.near && (f[2] - f[0] < .97 || f[3] - f[1] < .97)) { const n = J.near = document.createElement('canvas'); n.width = (f[2] - f[0]) * src.width; n.height = (f[3] - f[1]) * src.height; n.getContext('2d').drawImage(src, -f[0] * src.width, -f[1] * src.height); n.className = 'photo' } const q = J.near || p; q.classList.add('fade'); box.replaceChildren(q, c); note.textContent = k === 'few' ? '先出来几笔。' : k === 'full' ? '再细一点。' : '' }
-  J.end = () => clearTimeout(slow); return J
+  // 线还没来，先绕着要画的那一样圈一圈：圈错了，现在就能说。圈的是谁，不是照着边描（photo/ring.js）。线快到了就不圈
+  let soon = 0; J.who = (P, f) => { soon = setTimeout(() => { if (!J.on || J.near || !p.isConnected || box.children.length > 1) return; clearTimeout(slow); ringRound(box, p, P, f, () => J.on); note.textContent = '画的是它。线还要等一下。'; acts.prepend(btn('不是它', () => { busy++; engine().then(m => m.drop()).then(() => hunt()).catch(() => {}); circle() })) }, 500) }
+  J.put = (k, c, f) => { if (k === 'who') return J.on && J.who(c, f); clearTimeout(soon); acts.replaceChildren(acts.lastChild); if (!J.on || !c) return; c.classList.add('grow'); if (f && !J.near && (f[2] - f[0] < .97 || f[3] - f[1] < .97)) { const n = J.near = document.createElement('canvas'); n.width = (f[2] - f[0]) * src.width; n.height = (f[3] - f[1]) * src.height; n.getContext('2d').drawImage(src, -f[0] * src.width, -f[1] * src.height); n.className = 'photo' } const q = J.near || p; q.classList.add('fade'); box.replaceChildren(q, c); note.textContent = k === 'few' ? '先出来几笔。' : k === 'full' ? '再细一点。' : '' }
+  J.end = () => { clearTimeout(slow); clearTimeout(soon) }; return J
+}
+// 蓝线从最高的那一点出发，照手的快慢绕一圈，停住。外面一圈白边，照片深浅都看得见
+function ringRound(box, p, P, f, on) {
+  const W = p.width, H = p.height, k = W / (p.clientWidth || 300), NS = 'http://www.w3.org/2000/svg', mk = (t, a) => { const e = document.createElementNS(NS, t); for (const x in a) e.setAttribute(x, a[x]); return e }, Q = []; for (let i = 0; i < P.length; i += 2) Q.push([(f[0] + P[i] * (f[2] - f[0])), (f[1] + P[i + 1] * (f[3] - f[1]))])
+  const d = 'M' + Q.map(([x, y]) => (x * W).toFixed(1) + ' ' + (y * H).toFixed(1)).join('L'), s = mk('svg', { viewBox: `0 0 ${W} ${H}`, class: 'goround', 'aria-hidden': 'true', style: `width:${p.clientWidth}px;height:${p.clientHeight}px` }), L = [[6.5, '#fff'], [3.2, '#2447c4']].map(([w, c]) => mk('path', { d, fill: 'none', stroke: c, 'stroke-width': w * k, 'stroke-linecap': 'round', 'stroke-linejoin': 'round' })), dot = mk('circle', { r: 8 * k, fill: '#2447c4', stroke: '#fff', 'stroke-width': 1.6 * k }); s.append(...L, dot); box.append(s); new ResizeObserver(() => { s.style.width = p.clientWidth + 'px'; s.style.height = p.clientHeight + 'px' }).observe(p)
+  const all = L[0].getTotalLength(), to = l => { for (const e of L) { e.style.strokeDasharray = `${all} ${all}`; e.style.strokeDashoffset = all - l } const q = L[1].getPointAtLength(l); dot.setAttribute('cx', q.x); dot.setAttribute('cy', q.y) }; if (CALM) { dot.remove(); return to(all) } to(0)
+  import('./ahead.js').then(({ pace }) => { const go = pace(Q, W, H); let t0 = 0; const f = t => { if (!s.isConnected || !on()) return; t0 ||= t; const u = Math.min(1, (t - t0) / 1700), v = .2 * u + .8 * u * u * (3 - 2 * u); to(all * go(v)); dot.setAttribute('r', 8 * k * Math.min(1, (1 - u) / .12)); if (u < 1) requestAnimationFrame(f); else dot.remove() }; requestAnimationFrame(f) })
 }
 // 变一次：f 做完了，返回新的 got；中间主人不要了就算了；没变成，照实说，刚才那一张还在
 async function make(f, bad = '没变成。再按一次试试。') {
@@ -166,5 +175,5 @@ function circle(off = false) {          // off：圈住不要的（字幕、话�
   c.onpointerup = c.onpointercancel = () => { if (!on) return; on = false; const xs = P.map(p => p[0]), ys = P.map(p => p[1]), big = Math.max(...xs) - Math.min(...xs) > .06 && Math.max(...ys) - Math.min(...ys) > .06; if (P.length < 8 || !(big || off && P.length > 9)) { if (P.length > 2) note.textContent = big ? '再圈一次，慢一点。' : '太小了，圈大一点。'; P = [] } paint(true) }
   // 还没圈就按：告诉他先做什么，不要让按钮装死
   const ok = btn('就要圈里的', () => { if (!P.length || on) { note.textContent = MOUSE ? '先按住鼠标，绕着它画一圈。' : '先用手指，绕着它画一圈。'; return } if (off) { erase(one, P); return result() } fresh(P) }, 'main'); if (off) ok.textContent = '擦掉圈里的'; const lens = el('div', 'lens', c); box.append(lens); import('./paper.js').then(m => m.paperZoom(lens, c, { drop() { on = false; P = []; paint() }, byPen: false })).catch(() => {})          // 两指可以放大：长截图里的人只有指头那么大
-  root.replaceChildren(el('h1', '', off ? '擦掉一块' : '圈出来'), el('p', 'lead', off ? (MOUSE ? '按住鼠标，绕着不要的那一块画一圈，像字幕、话泡里的字。' : '用手指，绕着不要的那一块画一圈，像字幕、话泡里的字。') : MOUSE ? '按住鼠标，绕着你要的那一样画一圈。' : '用手指，绕着你要的那一样画一圈。'), box, el('div', 'acts', ok, btn(off ? '不擦了' : '不圈了', () => result(), 'q')), note); paint(); deep()
+  root.replaceChildren(el('h1', '', off ? '擦掉一块' : '圈出来'), el('p', 'lead', off ? (MOUSE ? '按住鼠标，绕着不要的那一块画一圈，像字幕、话泡里的字。' : '用手指，绕着不要的那一块画一圈，像字幕、话泡里的字。') : MOUSE ? '按住鼠标，绕着你要的那一样画一圈。' : '用手指，绕着你要的那一样画一圈。'), box, el('div', 'acts', ok, btn(off ? '不擦了' : '不圈了', () => got ? result() : fresh(), 'q')), note); paint(); deep()
 }

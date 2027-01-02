@@ -1,13 +1,14 @@
 # Any Old Line · 画点什么
 
-[![A green kitchen table with a dozen sheets of paper on it, a drawing in blue ballpoint on each. One line runs out of a fox’s tail, under every sheet, and ends in a loop.](hi/card.jpg)](https://laisen02.github.io/draw/hi/)
+[![A green kitchen table with a dozen sheets of paper on it, a drawing in blue ballpoint on each. One line runs out of a fox’s tail, under every sheet, and ends in a loop.](hi/card.jpg)](https://anyoldline.vercel.app/)
 
 **“I can’t even draw a straight line.” Good. There isn’t one in a fox.**
 
 We give you a picture and an odd way to draw it: in one line, upside down, with your eyes shut, only straight lines, only dots. You look at the phone and draw on paper, with whatever pen is nearest.
 
-- What it is: https://laisen02.github.io/draw/hi/
-- Draw something now: https://laisen02.github.io/draw/
+- What it is: https://anyoldline.vercel.app/
+- Draw something now: https://anyoldline.vercel.app/app/
+- This repository is the shelf behind it: the pictures and the two short films. Who opens the old address is taken to the new one; drawings made here come along with one tap.
 
 It’s free, there is nothing to sign up for, and what you draw stays in your own browser. It works on phones, tablets and computers, and without the internet once you have opened it. There are short lessons for manga (seventeen) and for the things around you (fourteen), and your own photo turns into lines you can copy, on your own device.
 
@@ -21,8 +22,9 @@ The introduction page: the fox, the cat and the cranes are by Hokusai, 1823; the
 
 **「我连直线都画不直。」正好，狐狸身上没有一根是直的。** 给你一张图、一种怪画法。画在纸上，笔用手边那支就行。
 
-- 它是做什么的：https://laisen02.github.io/draw/hi/zh/
-- 直接画：https://laisen02.github.io/draw/
+- 它是做什么的：https://anyoldline.vercel.app/zh/
+- 直接画：https://anyoldline.vercel.app/app/
+- 这个仓库是它后面的架子：放图和两支短片。打开旧网址会带你去新的；在这里画过的，按一下就跟过去。
 - 两条线分开放：**照着画**（看到喜欢的就画），**学画**（画日漫、画身边的东西，一课一课）。
 - 手机、平板、电脑都能用。加到手机桌面，就像一个 app；看过的图，没有网也看得到。
 - 没有账号，不用登录。画过的、拍的照片、截的图，都只存在你自己的设备里，不上传。只有你自己打开「画本保险箱」，才会放一份到**你自己的** GitHub 私人仓库里，别人看不到。

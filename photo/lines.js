@@ -1,5 +1,5 @@
 // 照片 → 能照着画的线。照片不离开这台设备。
-//   linesOf(canvas 或 ImageBitmap, { on(哪一步, canvas, 是照片的哪一块), only: [[x,y]…], whole: 整张都要，不挑主角 }) → { w, h, few, full, shade, shape, body, pack, kind, ms }     用小网络描
+//   linesOf(canvas 或 ImageBitmap, { on(哪一步, canvas, 是照片的哪一块；最先来的是 'who'：一圈点，要画的是这一样), only: [[x,y]…], whole: 整张都要，不挑主角 }) → { w, h, few, full, shade, shape, body, pack, kind, ms }     用小网络描
 //   ownOf(canvas, { ring, as, inked }) → { kind, few, full, shade, body, many, pack }     画里自己的线，一两秒，不用小网络。不是有描线的画：kind 是 ''；many：整页漫画，好几格
 //   sketchOf(墨 canvas) → { few, body }     黑白线稿的「几笔」和外形
 //   bodyOf(canvas, { ring }) → 外形，认不出主角就是 null     只跑找主角的那个小网络
@@ -46,7 +46,7 @@ let packs = 0
 export async function styled(id, pack) { if (!pack) return null; const m = { job: 'style', only: id, key: pack.key ||= ++packs }; try { let d = await light.ask(m); if (d.more) d = await light.ask({ ...m, pack }); return d.r ? paint(d.r, d.w, d.h) : null } catch (e) { console.warn('style', e.message); return null } }
 export { STYLES } from './style.js'
 export async function linesOf(src, { on = () => {}, only = null, whole = false } = {}) {
-  net.drop(); const { rgba, w, h } = pixels(src), job = { rgba, w, h, only, whole }, part = d => { const m = Math.max(w, h), L = d.part === 'few' ? 800 : 1000, c = paint(d.a, d.w || Math.round(w * L / m), d.h || Math.round(h * L / m)); if (c) on(d.part, c, d.f) }; let r, kind, ms, note = {}
+  net.drop(); const { rgba, w, h } = pixels(src), job = { rgba, w, h, only, whole }, part = d => { if (d.part === 'who') return on('who', d.a, d.f); const m = Math.max(w, h), L = d.part === 'few' ? 800 : 1000, c = paint(d.a, d.w || Math.round(w * L / m), d.h || Math.round(h * L / m)); if (c) on(d.part, c, d.f) }; let r, kind, ms, note = {}
   for (let turn = 0; ; turn++) try { ({ r, kind, ms, note } = await net.ask(job, part)); break } catch (e) {
     if (e.message === 'dropped') throw e; if (again(e) && turn < 3) continue; if (e.message !== 'worker') throw e          // 没有网（net）：老实说，不要在这里硬算
     // 只有后台真的开不了的旧浏览器，才在页面里做（会卡住一会儿）

@@ -1,5 +1,4 @@
 // 画完以后：你的和原来的放在一起；下面几条路接着走。没有夸奖，没有分数。
-import CONF from '../shared/cloud-config.js'
 import { el, btn, roll, signed, md, MOUSE } from './kit.js'
 import { song } from './song.js'
 import { PICS, SRC, picOf, at, signOf } from '../pics/index.js'
@@ -32,7 +31,7 @@ export function openAfter(w) {
   const others = waysFor(p).filter(x => x.w.id !== did && !x.room).slice(0, 6); if (others.length) { const s = sec('同一张，换个画法', ...others.map(x => way(p, x.w.id))), t = signOf(p, others.some(x => x.w.id === 'mix') && partner(p)); if (t) s.append(signed(t)); root.append(s) }
   // 刚画完一张日漫的脸，想要的多半是另一张日漫的脸：同一种画风里，简单的、没看过的先来
   const ST = styleOf(p), more = ST ? picsOf(ST.id).filter(q => q && q.key !== p.key && q.d < 3 && !store.st.seen[q.key]?.n).sort((a, b) => a.d - b.d || (b.b || 0) - (a.b || 0)).slice(0, 7) : []; if (more.length > 2) { const s = sec('再来一张「' + ST.n + '」', ...more.map(q => tile(q, more.map(x => x.key)))); s.firstChild.append(btn('怎么画', () => openStyle(ST.id), 'q')); root.append(s) }
-  const had = new Set(more.length > 2 ? more.map(q => q.key) : []), K = kin(p, PICS, SRC, 9, undefined, styleOf), like = [...K.same.slice(0, 4), ...K.like].filter(q => !had.has(q.key)).slice(0, 7); if (like.length) root.append(sec('像它的另一张', ...like.map(q => tile(q, like.map(x => x.key))))); if (p.mine) root.append(el('section', 'rel', btn('再变一张照片', () => { closeAll(); go('photo', { tap: true }) }, 'alt'))); else if (!store.st.my.length) root.append(el('section', 'rel own3', el('h2', '', '下一张，画你自己的'), mug3(), btn('拿一张照片来', () => { closeAll(); go('photo', { tap: true }) }, 'alt'))); if (has) tries(w).then(x => x && two.after(x)); if (CONF.key || globalThis.__CLOUD) import('./account.js').then(m => m.nudge()).then(x => { if (x && root.isConnected) root.append(x) }).catch(() => {}); return P
+  const had = new Set(more.length > 2 ? more.map(q => q.key) : []), K = kin(p, PICS, SRC, 9, undefined, styleOf), like = [...K.same.slice(0, 4), ...K.like].filter(q => !had.has(q.key)).slice(0, 7); if (like.length) root.append(sec('像它的另一张', ...like.map(q => tile(q, like.map(x => x.key))))); if (p.mine) root.append(el('section', 'rel', btn('再变一张照片', () => { closeAll(); go('photo', { tap: true }) }, 'alt'))); else if (!store.st.my.length) root.append(el('section', 'rel own3', el('h2', '', '下一张，画你自己的'), mug3(), btn('拿一张照片来', () => { closeAll(); go('photo', { tap: true }) }, 'alt'))); if (has) tries(w).then(x => x && two.after(x)); if (document.querySelector('meta[name=book]')?.content || globalThis.__CLOUD) import('./account.js').then(m => m.nudge()).then(x => { if (x && root.isConnected) root.append(x) }).catch(() => {}); return P
 }
 // 画完最多问一句，三个小按钮，不按也行：问「下次要什么」，不问「画得怎样」。只在答案会改变明天的时候问（grow.js 的 ask）
 async function nextTime(w, root) {

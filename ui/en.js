@@ -7,6 +7,8 @@
 const BASE = new URL('../en/', import.meta.url), HAN = /[\u3400-\u9fff]/, WIDE = /[\u3000-\u303f\uff01-\uff5e]/, KANA = /[\u3040-\u30ff]/, D = new Map, MISS = (window.MISS = new Map), memo = new Map
 let RULES = []
 const PUN = { '。': '.', '，': ', ', '、': ', ', '：': ': ', '；': '; ', '？': '?', '！': '.', '（': ' (', '）': ')', '「': '“', '」': '”', '『': '‘', '』': '’', '《': '', '》': '', '…': '…', '　': ' ', '～': '–', '｜': ' | ' }
+// where a sentence may be cut, and what goes between the pieces again. After a mark: written with match(), because looking back in a pattern is unknown to iPhones before 16.4 and would keep the whole tool from opening
+const CUTS = [[s => s.match(/[^。？！]*[。？！]|[^。？！]+$/g) || [s], ' '], [/(\s*[·｜|]\s*)/, ''], [/(　+)/, ''], [s => s.match(/[^，；：]*[，；：]|[^，；：]+$/g) || [s], ' '], [/([、，])/, ''], [/(\s+)/, '']]
 const plain = s => s.replace(/[\u3000-\u303f\uff01-\uff5e]/g, c => PUN[c] ?? c).replace(/ +([,.;:?)])/g, '$1').replace(/  +/g, ' ')
 // known without its last mark: the mark goes back on, or two sentences run into each other
 const find = k => { let v = D.get(k); if (v !== undefined) return v; const m = /[。，；：]$/.exec(k); if (m && (v = D.get(k.slice(0, -1))) !== undefined) return /[.,;:?!…”’)]\s*$/.test(v) || !v ? v : v + PUN[m[0]].trim(); return D.get(k + '。') }
@@ -21,7 +23,7 @@ function whole(k, deep = 0) {
   for (const [re, f] of RULES) { const m = re.exec(k); if (m) { const v = typeof f === 'function' ? f(m, x => whole(x, deep + 1) ?? x) : f.replace(/\$(\d)/g, (_, i) => whole(m[i] ?? '', deep + 1) ?? m[i]); if (v != null) return v } }
   if (deep > 3) return null
   // several sentences, or a list: each piece on its own
-  for (const cut of [/(?<=[。？！])/, /(\s*[·｜|]\s*)/, /(　+)/, /(?<=[，；：])/, /([、，])/, /(\s+)/]) { const L = k.split(cut).filter(x => x !== ''); if (L.length < 2) continue; const V = L.map(x => HAN.test(x) ? whole(x.trim(), deep + 1) : WIDE.test(x) ? plain(x) : x); if (V.every(v => v != null)) return V.map((v, i) => i < V.length - 1 && /。$/.test(L[i]) && /\w$/.test(v) ? v + '.' : v).join(cut.source.includes('(?<=') ? ' ' : '').replace(/ +([,.;:?])/g, '$1').replace(/  +/g, ' ').trim() }
+  for (const [cut, glue] of CUTS) { const L = (typeof cut === 'function' ? cut(k) : k.split(cut)).filter(x => x !== ''); if (L.length < 2) continue; const V = L.map(x => HAN.test(x) ? whole(x.trim(), deep + 1) : WIDE.test(x) ? plain(x) : x); if (V.every(v => v != null)) return V.map((v, i) => i < V.length - 1 && /。$/.test(L[i]) && /\w$/.test(v) ? v + '.' : v).join(glue).replace(/ +([,.;:?])/g, '$1').replace(/  +/g, ' ').trim() }
   return null
 }
 export function tr(s) {

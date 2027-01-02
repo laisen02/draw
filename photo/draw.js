@@ -3,6 +3,7 @@
 import { trace, join, stroke, even, smooth, ink, reseed, rnd, blur } from './pen.js'
 import { face, spot, ASK, SURE } from './face.js'
 import { fit, at, clamp, step, luma, tone, parts, guided, away, rim, fillPoly } from './pic.js'
+import { loose } from './ring.js'
 export const LONG = 1000, FEW = 800, BODY = 500
 const MEAN = [.485, .456, .406], STD = [.229, .224, .225], N = 320, now = () => performance.now()
 const size = (w, h, long, m = 1) => { const k = long / Math.max(w, h); return [Math.max(m, Math.round(w * k / m) * m), Math.max(m, Math.round(h * k / m) * m)] }
@@ -22,6 +23,7 @@ export async function draw({ rgba, w, h }, { run, only = null, near = false, who
   if (M && (near || only || Math.max((M.box[2] - M.box[0]) / w, (M.box[3] - M.box[1]) / h) < .62)) {          // 主角只占一小块，或者是主人圈的：凑近了画，不要缩在角落
     F = grow(M.box, .075, all); M = S.mask(F) || M }
   const W = F[2] - F[0], H = F[3] - F[1], C = M ? grow(M.box, .075, F) : F, cw = C[2] - C[0], ch = C[3] - C[1], share = Math.max(cw, ch) / Math.max(W, H); note.box = M && M.box.map(v => Math.round(v)); tick('mask')
+  if (M && !note.hand) { const L = loose(M.m, M.w, M.h); if (L) on('who', L, 0, 0, [F[0] / w, F[1] / h, F[2] / w, F[3] / h]) }          // 知道画谁了：线还要等，先圈给他看，圈错了早一点知道
   const from = M ? (x, y) => at(M.m, M.w, M.h, (x - F[0]) / W * M.w - .5, (y - F[1]) / H * M.h - .5) : null
   // 网络那张图上的坐标 → 要给出去的那张图。u：网络的一格等于那张图几个像素
   const place = (nw, nh, long) => { const k = long / Math.max(W, H), u = cw / nw * k; return { k: u, dx: (C[0] - F[0] + cw / nw / 2) * k - .5, dy: (C[1] - F[1] + ch / nh / 2) * k - .5, W: Math.round(W * k), H: Math.round(H * k) } }
@@ -91,11 +93,19 @@ function colour(p, c, W, H, ring) {
 }
 
 // 主角外面那一圈：遮罩的边，再靠到真的线上去（左右各找一点，选最黑、又走得顺的那条路）
+// 找主角的时候，偶尔会沿着背景的一条缝（地板、桌边）多伸出一根细刺。往外长的、又细又短的，剪掉；椅子脚那样长的、耳朵那样宽的，都留着。p：[x, y, 粗细…]，头尾相接；side：主角有多大；off：剪下来的放这里
+function unthorn(p, side, off) {
+  const e = even({ ...stroke(p), ring: true }, 1).p, n = e.length / 3 - 1, far = Math.min(Math.round(side * .34), n >> 2), area = (i, k) => { let a = 0; for (let j = 0; j < k; j++) { const u = 3 * ((i + j) % n), v = 3 * (j === k - 1 ? i : (i + j + 1) % n); a += e[u] * e[v + 1] - e[v] * e[u + 1] } return a / 2 }, way = Math.sign(area(0, n)), cut = [], stay = new Uint8Array(n)
+  for (let i = 0; i < n; i++) for (let k = far; k >= side * .045; k--) { const j = (i + k) % n, d = Math.hypot(e[3 * i] - e[3 * j], e[3 * i + 1] - e[3 * j + 1]); if (d > side * .024 || k < 3.6 * d) continue; const a = area(i, k + 1); if (Math.sign(a) !== way || Math.abs(a) > k * side * .013) continue
+    if (k > side * .24) for (let q = 0; q <= k; q++) stay[(i + q) % n] = 1; else cut.push([i, k]); break }          // 比这还长的细条是它自己的脚，整条留着
+  const gone = new Uint8Array(n); for (const [i, k] of cut.sort((a, b) => b[1] - a[1])) { let free = true; for (let j = 0; j <= k && free; j++) if (gone[(i + j) % n] || stay[(i + j) % n]) free = false; if (free) { off.push(Array.from({ length: k + 1 }, (_, j) => [e[3 * ((i + j) % n)], e[3 * ((i + j) % n) + 1]])); for (let j = 1; j < k; j++) gone[(i + j) % n] = 1 } }
+  const o = []; for (let i = 0; i < n; i++) if (!gone[i]) o.push(e[3 * i], e[3 * i + 1], e[3 * i + 2]); if (o.length === 3 * n || o.length < 36) return p; o.push(o[0], o[1], o[2]); return o
+}
 function outline(M, F, C, nw, nh, co, fi, sure) {
   const sx = nw / (C[2] - C[0]), sy = nh / (C[3] - C[1]), kx = (F[2] - F[0]) / M.w * sx, ky = (F[3] - F[1]) / M.h * sy, ox = (F[0] - C[0]) * sx, oy = (F[1] - C[1]) * sy, side = Math.max(nw, nh)
-  const R = rim(blur(M.m, M.w, M.h, 1), M.w, M.h), big = R.length ? R[0].area : 0, dark = blur(co.map((v, i) => Math.max(v, fi[i])), nw, nh, .8), loops = [], lim = (x, y) => x < 1.5 || y < 1.5 || x > nw - 2.5 || y > nh - 2.5
+  const R = rim(blur(M.m, M.w, M.h, 1), M.w, M.h), big = R.length ? R[0].area : 0, dark = blur(co.map((v, i) => Math.max(v, fi[i])), nw, nh, .8), loops = [], off = [], lim = (x, y) => x < 1.5 || y < 1.5 || x > nw - 2.5 || y > nh - 2.5
   for (const r of R.filter(r => r.area > big * .12).slice(0, 6)) {
-    const p = []; for (let i = 0; i < r.p.length; i += 2) p.push((r.p[i] + .5) * kx + ox - .5, (r.p[i + 1] + .5) * ky + oy - .5, .6); p.push(p[0], p[1], .6); const s = even({ ...stroke(p), ring: true }, 1.5), n = s.n - 1; if (n < 12) continue
+    const p = []; for (let i = 0; i < r.p.length; i += 2) p.push((r.p[i] + .5) * kx + ox - .5, (r.p[i + 1] + .5) * ky + oy - .5, .6); p.push(p[0], p[1], .6); const s = even({ ...stroke(unthorn(p, side * (M.box ? Math.max((M.box[2] - M.box[0]) / (C[2] - C[0]), (M.box[3] - M.box[1]) / (C[3] - C[1])) : 1), off)), ring: true }, 1.5), n = s.n - 1; if (n < 12) continue
     const base = smooth({ ...s }, 2.2, { corner: 1.1, look: 5 }).p, wide = smooth({ ...s }, 5, { corner: 9 }).p, m = Math.max(3, Math.round(side * .016)), K = 2 * m + 1, NX = new Float32Array(n), NY = new Float32Array(n)
     for (let i = 0; i < n; i++) { const a = (i + n - 3) % n, b = (i + 3) % n, tx = wide[3 * b] - wide[3 * a], ty = wide[3 * b + 1] - wide[3 * a + 1], q = Math.hypot(tx, ty) || 1; NX[i] = ty / q; NY[i] = -tx / q }
     const cost = new Float32Array(2 * n * K), back = new Int8Array(2 * n * K), E = new Float32Array(n * K)
@@ -105,7 +115,10 @@ function outline(M, F, C, nw, nh, co, fi, sure) {
     const q = []; for (let i = 0; i <= n; i++) { const j = i % n; q.push(base[3 * j] + NX[j] * (O[j] - m), base[3 * j + 1] + NY[j] * (O[j] - m), .5) } const L = smooth(even({ ...stroke(q), ring: true }, 1.4), 2, { corner: 1, look: 5 })
     // 哪一段是真的边：照片边上切断的不算，网络也说不准的不算
     L.real = new Uint8Array(L.n); const g = side * .035; for (let i = 0; i < L.n; i++) { const a = Math.max(0, i - 3), b = Math.min(L.n - 1, i + 3), x = L.p[3 * i], y = L.p[3 * i + 1], tx = L.p[3 * b] - L.p[3 * a], ty = L.p[3 * b + 1] - L.p[3 * a + 1], q = Math.hypot(tx, ty) || 1, u = ty / q * g, v = -tx / q * g, P = (X, Y) => [C[0] + (X + .5) / sx, C[1] + (Y + .5) / sy]; L.real[i] = !(x < 4 || y < 4 || x > nw - 5 || y > nh - 5) && Math.abs(sure(...P(x - u, y - v), ...P(x + u, y + v))) > .45 ? 1 : 0 } loops.push(L)
-  } return { loops, nw, nh }
+  }
+  for (const q of off) { const D = away(fillPoly(q.map(([x, y]) => [(x + .5 - ox) / kx, (y + .5 - oy) / ky]), M.w, M.h), M.w, M.h, 1); for (let i = 0; i < D.length; i++) if (D[i] < 1.3) M.m[i] = 0 }          // 剪影也一起剪：「一步一步」的第一步、涂黑、影子用的是它
+  { const D = away(M.m, M.w, M.h, 1); for (let i = 0; i < D.length; i++) if (D[i] > 2.5) M.m[i] = 0 }          // 离主角远一点的淡淡几块灰：不是它的，擦掉
+  return { loops, nw, nh }
 }
 
 // ———— 挑线 ————

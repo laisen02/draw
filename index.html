@@ -2,8 +2,13 @@
 <html lang="zh-Hans">
 <head>
 <meta charset="utf-8">
-<meta http-equiv="Content-Security-Policy" content="default-src 'self' blob: data:; connect-src 'self' blob: data: https://api.github.com https://identitytoolkit.googleapis.com https://securetoken.googleapis.com https://firestore.googleapis.com; script-src 'self' 'unsafe-inline' 'wasm-unsafe-eval' blob:; worker-src 'self' blob:; style-src 'self' 'unsafe-inline'">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self' blob: data:; connect-src 'self' blob: data: https://api.github.com; script-src 'self' 'unsafe-inline' 'wasm-unsafe-eval' blob:; worker-src 'self' blob:; style-src 'self' 'unsafe-inline'">
 <meta name="referrer" content="no-referrer">
+<meta name="book" content="">
+<meta name="moved" content=""><meta name="was" content="">
+<script>{ // 换过网址（放上网的时候才写进上面那两行）：从旧网址打开、这里又什么都没有的人，直接去新的。画过的，开好机再问（ui/moving.js）。网址后面加 ?stay：留在这里
+  const m = n => document.querySelector('meta[name=' + n + ']').content, to = m('moved'), go = to + location.search + location.hash; if (to && !/[?&]stay\b/.test(location.search) && m('was').split(' ').some(u => u && location.href.startsWith(u))) { window.LEFT = to; let any = true; try { any = Object.keys(localStorage).some(k => k.startsWith('ddx-')) } catch {} if (!any && navigator.onLine !== false && !navigator.standalone) indexedDB.databases?.().then(L => L.length || location.replace(go), () => {}) } }</script>
+<meta name="hi" content="hi/">
 <meta name="robots" content="noindex, nofollow">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <title>画点什么</title>
@@ -26,6 +31,7 @@
 <link rel="modulepreload" href="pics/styles.js">
 <link rel="modulepreload" href="ui/song.js">
 <link rel="modulepreload" href="ui/oneline.js">
+<link rel="modulepreload" href="ui/ahead.js">
 <link rel="modulepreload" href="ui/guide.js">
 <link rel="modulepreload" href="ui/manga.js">
 <link rel="modulepreload" href="ui/find.js">
@@ -85,7 +91,7 @@
     if (q) had && had !== q ? S.setItem(K, q) : S.removeItem(K)
     l = q || S.getItem(K) || had || L.getItem('ddx-guess') || (Q.get('first') === 'en' ? 'en' : dev)
     if (!told) { if (had) L.setItem(K, had); else if (l === 'en') { window.GUESS = q ? 2 : 1; L.setItem('ddx-guess', 'en') } else if (q) L.setItem(K, q) }
-    if (Q.has('lang') || Q.has('first')) { Q.delete('lang'); Q.delete('first'); history.replaceState(history.state, '', location.pathname + (Q.size ? '?' + Q : '') + location.hash) }
+    if (Q.has('lang') || Q.has('first')) { const rest = location.search.slice(1).split('&').filter(x => x && !/^(lang|first)=/.test(x)).join('&'); history.replaceState(history.state, '', location.pathname + (rest && '?' + rest) + location.hash) }          // 不用 Q.size：iOS 16 没有它，p、w、go 会一起不见
   } catch {}
   if (l === 'en') { document.querySelector('meta[name=description]').content = 'See a picture you like, find an odd way to draw it, pick up any old pen.'; window.EN = 1; document.documentElement.lang = 'en'; document.title = 'Any Old Line'; document.querySelector('link[rel=manifest]').href = 'manifest-en.webmanifest'; document.querySelector('meta[name=apple-mobile-web-app-title]').content = 'Any Old Line' } }
 performance.setResourceTimingBufferSize?.(1500); { const h = new Date().getHours(); if (h >= 22 || h < 5) document.documentElement.classList.add('night') }</script>
