@@ -38,7 +38,7 @@ async function held() { const w = await store.small.get('wip'); if (!w) return n
 const reset = (msg = '') => { src = got = null; home(msg) }
 export async function open(r) { const old = root; root = r; away = false; if (src && old) { r.append(...old.childNodes); deep() } else home() }          // 这一页重新摆过：正在变的、变好了还没决定的，原样搬过去
 export const wake = full => { away = false; if (full && !src) home(); else deep() }
-export const rest = () => { away = true; deep() }          // 去别的地方了，或者上面盖了一页：后退键先还给人家
+export const rest = () => { away = true; direct = false; deep() }          // 去别的地方了，或者上面盖了一页：后退键先还给人家
 // 又按了一下「照片」：正在变、或者变好了还没决定的，不动它
 export const again = () => { if (!src) home() }
 
@@ -48,6 +48,8 @@ function home(msg = '') {
   if (M.length) root.append(el('section', 'rel', el('h2', '', '照片变的'), el('div', 'row wrap', ...M.map(p => tile(p, M.map(x => x.key))))))
   import('../shared/photo.js').catch(() => {}); if (!left) held().then(h => { if (!h || left || at !== 'home') return; left = h; home(msg) }).catch(() => {})
 }
+// 从课里点过来的（ui/aid.js）：马上挑照片；「就用它」以后，直接一步一步画
+let direct = false; export const lesson = () => { direct = true; return pick() }
 async function pick() {
   engine().then(m => m.ready()).catch(e => console.warn(e))          // 主人挑照片的那几秒，先准备好；只是进来看一眼的，不下载
   const { pickPhoto, loadBitmap } = await import('../shared/photo.js'), f = await pickPhoto(); if (!f) return
@@ -150,7 +152,7 @@ function result(say = '') {
     use.disabled = true; use.textContent = '正在存'; msg.textContent = ''; const g = got, st = styleOf(one), had = one.body, n = LV.findIndex(([k]) => k === one.lv); let p; try { p = await store.addPic({ full: st ? one.sty[st] : one.full, few: one.few, shade: st ? null : one.shade, body: had, st, lv: n }, '', one.photo); one.saved = p.id; if (!had && one.body) await store.morePic(p.id, { b: one.body }).catch(e => console.warn(e))          // 正在存的时候外形刚好找到了
     } catch (e) { console.warn(e); use.disabled = false; use.textContent = '就用它'; msg.textContent = /quota/i.test(e?.name + e?.message) ? '满了，没存上。腾一点地方再按。' : '没存上，再按一次。'; return }
     unhold(); stale('mine', 'look'); leave([g.ow, g.from?.ow]); if (got !== g) { if (left?.got === g) { left = null; if (at === 'home') home() } return }          // 正在存的时候按了后退：已经存好了，不用再问，也不把他拉回来
-    reset(); (await import('./pic.js')).openPic(p.key, { lv: n, way: 'copy' }) }, 'main')
+    const on = direct && (await import('./verbs.js')).waysFor(p).some(x => x.w.id === 'steps'); reset(); if (on) return (await import('./app.js')).start(p, 'steps', n); (await import('./pic.js')).openPic(p.key, { lv: n, way: 'copy' }) }, 'main')
   const more_ = got.v === 'tr' && (one.body || got.whole) ? btn(got.whole ? '只要主角' : got.only ? '圈里的都要' : '旁边的也要', wide) : '', alts = got.v === 'tr' ? [ btn(got.ow && !got.asked ? '换回刚才那张' : '它本来就是一张画，不用描', () => swap('ow'), 'alt')] : [btn(one.kind === 'ink' ? '它是照片，重新描一遍' : '不像？重新描一遍', () => swap('tr'), 'alt')]
   // 窄的屏幕：按住，看原来的照片；宽的屏幕：左边原来的照片，右边变出来的线，对着看
   const peek = innerWidth >= 900 ? '' : btn('按住，看原来的照片', null, 'alt'); if (peek) { const on = e => { e.preventDefault?.(); peek.setPointerCapture?.(e.pointerId); src.className = 'photo over'; src.style.opacity = 1; box.append(src) }, off = () => { if (src.parentNode === box) src.remove(); src.className = 'photo' }; peek.onpointerdown = on; peek.onpointerup = peek.onpointercancel = peek.onblur = off; peek.oncontextmenu = e => e.preventDefault(); peek.onkeydown = e => { if ((e.key === ' ' || e.key === 'Enter') && !e.repeat) { e.stopPropagation(); on(e) } }; peek.onkeyup = off }

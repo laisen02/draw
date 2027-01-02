@@ -23,6 +23,7 @@ export function openAfter(w) {
   if (!both) { if (has) two.append(el('div', 'leaf', mineOf(w))); if (p) { const i = new Image(); i.src = at(p); i.alt = p.n; i.className = has ? 'was' : ''; const t = signOf(p), R = w.extra?.learn && !w.extra.see; if (!R) two.append(t ? el('div', 'held', i, signed(t)) : i); if (p.mine && p.url.p) { const o = new Image(); o.src = p.url.p; o.alt = '原来的照片'; o.className = 'orig'; two.append(o); two.classList.add('three') } } }          // 照着自己的照片画的：你的画、那张线、原来的照片，三样一起看
   root.append((t => el('h1', song(t), t))(has ? w.extra?.learn && !w.extra.see ? '收好了。' : '放在一起看看。' : '记下了，它在你的本子里。'), two, both ? el('div', 'acts keep1', saveBtn(w, p)) : '')
   if (!has) root.append(el('p', 'note', MOUSE ? '以后想补一张照片，去「我的」点它。' : '以后想补拍，去「我的」点它。'))
+  import('./learn.js').then(M => { const x = M.waiting(); if (!x || !root.isConnected || w.extra?.learn === x.P.id + '/' + x.s.id + '/' + x.d.id) return; two.after(el('section', 'rel back2', el('div', 'acts', btn('接着画：' + x.d.n, () => { closeAll(); M.startDrill(x.P, x.s, x.d) }, 'main')))) }).catch(() => {})
   if (w.extra?.learn) { learned(w, root, two).catch(e => console.warn(e)); return P }
   if (!p) return P
   nextTime(w, root).catch(e => console.warn(e))

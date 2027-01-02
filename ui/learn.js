@@ -17,7 +17,7 @@ let root, bar, view, cur = '', W = []
 export async function open(r) { root = r; W = await store.works().catch(() => []); cur = mem('learn') || (window.EN && TABS().some(t => t[0] === 'real') ? 'real' : TABS()[0][0]); if (!TABS().some(t => t[0] === cur)) cur = TABS()[0][0]; bar = el('div', 'chips learn-bar'); view = el('div', 'learn-view'); for (const [id, n] of TABS()) { const b = btn(n, () => { const L = TABS().map(t => t[0]), d = Math.sign(L.indexOf(id) - L.indexOf(cur)); cur = id; slide(view, d, put) }); b.dataset.id = id; bar.append(b) } root.replaceChildren(el('div', 'jump', bar), view); swipe(view, { can: d => !!beside(d), name: d => beside(d)?.[1] || '', go: d => { cur = beside(d)[0]; put() } }); put() }
 const beside = d => { const L = TABS(); return L[L.findIndex(t => t[0] === cur) + d] }
 export function showTab(t) { cur = t; put() }
-export const aim = t => { if (!TABS().some(x => x[0] === t)) return; mem('learn', t); if (root) { cur = t; put() } }          // 还没打开以前就说好开哪一格（网址里的 ?go=learn&t=…）
+export const aim = t => { t = t === 'pose' ? 'doll' : t; if (!TABS().some(x => x[0] === t)) return; mem('learn', t); if (root) { cur = t; put() } }          // 还没打开以前就说好开哪一格（网址里的 ?go=learn&t=…）
 let slept = false          // 离开这一格，小人的显存还回去；回来再请他来
 export const rest = () => { if (cur === 'doll') { slept = true; import('./doll.js').then(m => m.letGo()) } }
 export const wake = async full => { const n = W.length, again = slept && cur === 'doll'; slept = false; W = await store.works().catch(() => []); if (root && (full || again || W.length !== n || stops !== store.lessons() && !/doll|pen|find/.test(cur))) { const y = scrollY; put(); scrollTo(0, y) } }
@@ -31,6 +31,8 @@ const enough = (P, s) => tried(P.id, s.id).length >= Math.min(3, s.do.length || 
 const left = P => [store.st.now, ...store.st.side].filter(x => x?.opt?.d?.id?.startsWith(P.id + '/') && store.stayed(x)).sort((a, b) => b.at - a.at).map(x => { const [, a, b] = x.opt.d.id.split('/'), s = P.parts.flatMap(q => q.st).find(s => s.id === a); return s && { P, s, d: s.do.find(d => d.id === b) || { ...x.opt.d, id: b }, at: x.at } }).filter(Boolean)
 // 在这条路上最后碰的，是停在一半的那一样：人就在那里
 const halted = P => { const l = left(P)[0]; return l && !W.some(w => w.at > l.at && w.extra?.learn?.startsWith(P.id + '/')) ? l : null }
+// 刚才画到一半、去做了别的（学一站、变一张照片）：画完以后，请他回到那一课。十二个小时以内的才算
+export const waiting = () => PATHS.flatMap(p => p.parts.some(x => x.st.length) ? left(p) : []).filter(x => x.d?.say && Date.now() - x.at < 12 * 36e5).sort((a, b) => b.at - a.at)[0] || null
 export const nextOf = P => halted(P)?.s || reached(P)
 const reached = P => { const S = P.parts.flatMap(x => x.st), cp = (s, w) => { const d = s.do.find(d => w.extra.learn.endsWith('/' + d.id)); return d && (!d.step || d.step === 'copy') }, at = s => Math.max(0, ...tried(P.id, s.id).filter(w => cp(s, w)).map(w => w.at)), last = [...S].sort((a, b) => at(b) - at(a))[0]; if (!at(last)) return S[0]; if (!enough(P, last)) return last; const i = S.indexOf(last); return S.slice(i + 1).find(s => !enough(P, s)) || S.find(s => !enough(P, s)) || S[i] }
 // 首页「学一点」：给一样。什么时候再来、怎么来，照 grow.js 的小盒子走（docs/research/21 的 2.9）：
@@ -86,11 +88,11 @@ function road(P) {
 // ———— 一站 ————
 // 看哪里 → 画多大 → 今天画（五分钟、十分钟、二十分钟）→ 接着（盖住、换一样、自己编）→ 你画过的（第一张和最近一张）→ 自己看一看。没有对错，哪个按钮都行
 const STEP = { hide: '盖住', swap: '换一样', own: '自己编' }
-export async function openStation(P, s) {
+export async function openStation(P, s, first = '') {          // first：从课里点过来的，那一张图放最前面
   const S = P.parts.flatMap(x => x.st), nx = S[S.indexOf(s) + 1], T = tried(P.id, s.id), REF = await import('./refs.js'), did = d => T.some(w => w.extra.learn.endsWith('/' + d.id)), halves = () => new Set(left(P).filter(x => x.s === s).map(x => x.d)), half = halves(), tags = [], one = (d, tag) => { const b = btn('', () => startDrill(P, s, d), 'drill' + (did(d) ? ' did' : '')); const i = el('i', '', half.has(d) ? '上次停在这里' : tag || roughly(d.m)); tags.push([i, d, tag]); b.append(thumb(d, REF), el('b', '', d.n), i, el('span', '', d.say[0])); return b }, copy = s.do.filter(d => !d.step || d.step === 'copy'), then = s.do.filter(d => STEP[d.step])
   const drew = T.filter(w => w.drew), a = drew[0], z = drew[drew.length - 1], pic = (w, t) => { const b = btn('', async () => (await import('./mine.js')).openWork(w), 'work'); b.append(mineOf(w), el('span', '', t)); return b }, day = w => md(w.at)
   const mine = !T.length ? '' : el('section', 'rel', el('h2', '', '你在这一站画过的'), a && z && a !== z && z.at - a.at > 14 * 864e5 ? el('div', 'two', pic(a, '第一次'), pic(z, '最近一次')) : '', roll(el('div', 'row', ...[...T].reverse().map(w => w.drew ? pic(w, day(w)) : el('div', 'work', el('em', 'noimg', '画在本子里'), el('span', '', day(w)))))))
-  page(el('div', 'way1 station', el('h1', '', s.n), el('p', 'say', s.l), looker(s, REF),
+  page(el('div', 'way1 station', el('h1', '', s.n), el('p', 'say', s.l), looker(first ? { ...s, see: [...s.see].sort((a, b) => (b.fig === first) - (a.fig === first)) } : s, REF),
     el('section', 'rel', el('h2', '', '今天画'), s.size ? el('p', 'size', s.size) : '', el('div', 'drills', ...copy.map(d => one(d))), s.tip ? el('p', 'note', s.tip) : ''),
     then.length ? el('section', 'rel', el('h2', '', '画过了，再往前一点'), el('div', 'drills', ...then.map(d => one(d, STEP[d.step]))), s.slip ? el('p', 'note', '最常见的错：' + s.slip) : '') : '', mine,
     el('section', 'rel', s.ok?.length ? el('h2', '', '自己看一看') : '', ...[].concat(s.ok || []).map(t => el('p', 'okline', t)), el('div', 'acts', nx ? btn('下一站：' + nx.n, () => openStation(P, nx)) : '', btn('回到上面', () => document.querySelector('.page.stationp')?.scrollTo({ top: 0, behavior: 'smooth' }), 'q'))),

@@ -37,16 +37,16 @@ export const stale = (...ids) => { for (const id of ids) if (places[id]) { if (i
 const pages = []
 export const top = () => pages[pages.length - 1]
 export const depth = name => pages.filter(p => p.name === name).length
-const NAMED = { donep: '画好了', afterp: '画完以后', wayp: '一种画法', bookp: '一本老书', stylep: '一种画风', penp: '一支圆珠笔能做什么', mixp: '拼一种自己的画风', howp: '这样东西怎么画', whop: '这些图是谁画的', stationp: '学画的一站', boxp: '画本保险箱', movep: '搬家了', acctp: '账号', composep: '拼成一页漫画', catsp: '上面那一排', workp: '画过的一张', allp: '画过的' }; let ids = 0
+const NAMED = { donep: '画好了', afterp: '画完以后', wayp: '一种画法', bookp: '一本老书', stylep: '一种画风', penp: '一支圆珠笔能做什么', mixp: '拼一种自己的画风', howp: '这样东西怎么画', whop: '这些图是谁画的', stationp: '学画的一站', labp: '摆一个小人', boxp: '画本保险箱', movep: '搬家了', acctp: '账号', composep: '拼成一页漫画', catsp: '上面那一排', workp: '画过的一张', allp: '画过的' }; let ids = 0
 // 盖着的时候，底下的墙和看不见的按钮都碰不到；平板、电脑上左边那一列还看得见，就还能按
 function cover() { const t = top(); document.documentElement.classList.toggle('covered', !!t); view.inert = !!t; for (const P of pages) P.root.inert = P !== t; tabs.inert = !!t && t.root.getBoundingClientRect().left < 2 }
 addEventListener('resize', () => pages.length && cover())
-export function page(body, { name = '', back = '回去', right = [], title = null, bare = false, onclose, keys, state, wake, swap = false } = {}) {
+export function page(body, { name = '', back = '回去', right = [], title = null, bare = false, onclose, keys, state, wake, swap = false, helps = false } = {}) {
   // swap：已经在同一种页上，就在原地换内容，不再叠一层（一样一样看过去，按一次「回去」就回得去）
   if (swap && top()?.name === name) { const P = top(), k = P.root.querySelector(':scope > .bar'); for (const c of [...P.root.children]) if (c !== k) c.remove(); if (k) { if (title) { title.id ||= 'pg' + ++ids; P.root.setAttribute('aria-labelledby', title.id); k.children[1]?.replaceWith(title) } k.lastChild.replaceChildren(...right) } P.root.append(body); P.state = state; P.wake = wake; P.root.scrollTop = 0; P.root.focus({ preventScroll: true }); remember(); return P }
   if (!pages.length && places[here]) places[here].y = scrollY          // 网页自己重新打开的时候，底下那一格要回得到原来滑到的地方
   const root = el('div', 'page ' + name), bar = el('header', 'bar'), b = btn('', () => close(), 'back'); b.append(svg('M14.500 5.500L8 12l6.500 6.500'), el('span', '', back)); b.setAttribute('aria-label', back); if (!bare) { bar.append(b, title || el('span'), el('span', 'right', ...right)); root.append(bar) } root.append(body); root.tabIndex = -1; root.setAttribute('role', 'dialog'); root.setAttribute('aria-modal', 'true'); if (title) { title.id ||= 'pg' + ++ids; root.setAttribute('aria-labelledby', title.id) } else root.setAttribute('aria-label', NAMED[name] || '一页'); const was = document.activeElement
-  const P = { root, name, keys, state, wake, close, bar, back: b }; let off = null, gone = false
+  const P = { root, name, keys, state, wake, helps, close, bar, back: b }; let off = null, gone = false
   function shut() { if (gone) return; gone = true; pages.splice(pages.indexOf(P), 1); onclose?.(); root.classList.add('out'); setTimeout(() => { root.remove(); for (const c of root.querySelectorAll('canvas')) c.width = c.height = 0 }, 190); cover(); root.inert = true; if (pages.length) top().wake?.(); else if (!newDay()) places[here]?.mod.wake?.(); try {          // 画布马上还给手机：等浏览器自己收，太慢
     was?.isConnected && was.focus({ preventScroll: true }) } catch {} remember() }
   function close() { if (gone) return; off?.(); shut() }
@@ -54,6 +54,9 @@ export function page(body, { name = '', back = '回去', right = [], title = nul
 }
 // 底下已经开着同一页（从一种画风点开一张图，又点那种画风）：把上面盖着的收掉，不再叠一层
 export const backTo = (name, test) => { let i = pages.length - 1; while (i >= 0 && !(pages[i].name === name && test(pages[i].state?.()))) i--; if (i < 0) return false; for (const P of pages.slice(i + 1).reverse()) P.close(); return true }
+// 从课里点过去帮忙的一页（ui/aid.js）：在它上面画好了，就回到原来那一课，不另外记一张
+const helper = () => pages.findIndex((p, i) => p.helps && pages[i - 1]?.name === 'draw')
+export const helping = () => helper() > 0, helpDone = () => { const i = helper(); if (i > 0) for (const P of pages.slice(i).reverse()) P.close() }
 export const closeAll = () => { for (const P of [...pages].reverse()) P.close() }
 
 // ———— 开始画 ————
